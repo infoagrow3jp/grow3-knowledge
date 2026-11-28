@@ -14,8 +14,8 @@
 - `--bare` は、フック・スキル・カスタムコマンド・サブエージェント・プラグイン・MCPサーバー・自動メモリ・CLAUDE.md の自動読み込みを省く［D-claude-code-headless、D-claude-code-cli-reference］
 - `--bare` は OAuth 資格情報とキーチェーンを読まない。認証は環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper`［D-claude-code-headless］
 - `--bare` で使えるツールは Bash・ファイル読み取り・ファイル編集。必要な文脈は `--append-system-prompt`・`--settings`・`--mcp-config`・`--agents`・`--plugin-dir` で渡す［D-claude-code-headless］
-- `--bare` ではフックが動かない（`--settings` で渡しても動かない）。フックが要る実行には使わない［D-claude-code-headless、D-claude-code-best-practices］
-- `--bare` はスクリプトとSDKからの呼び出しで推奨されるモード［D-claude-code-headless］
+- `--bare` ではフックが動かない。`--settings` で渡したフック、フラグで読み込むプラグインのフック、Agent SDK のフックのコールバックも動かない。これらのフックが要る実行には使わない［A-2026-11-29-1、D-claude-code-best-practices］
+- `--bare` はフックの要らないスクリプト・SDKからの呼び出しで推奨されるモードで、将来の版で `-p` の既定になる予定［A-2026-11-29-1］
 - `--bare` でも設定ファイルとその権限ルールは読まれる。`~/.claude/settings.json` のフックと、プロジェクトの `.mcp.json` のMCPサーバーは動かない［A-2026-11-20-8］
 - `--bare` なしの `-p` は、信頼確認のダイアログを出さずに、作業フォルダの `.claude/settings.json` のフックと `.mcp.json` のサーバーを読み込む［D-claude-code-headless］
 - 止めどころは `--max-turns <回数>` と `--max-budget-usd <金額>`（どちらも `-p` 専用）。金額は概算で、上限を超えることがある［D-claude-code-cli-reference、D-claude-code-best-practices］
@@ -156,6 +156,10 @@
 - frontmatter の `model` は、人が `/名前` でスキルを実行したターンにだけ効く。Claude が呼び出したときは、セッションのモデルのまま［A-2026-11-26-20］
 - 組織が禁止した値、plan モードでの自動の格上げ、auto モードの分類器が非対応のモデルのときも、セッションのモデルのまま。`context: fork` では、値はフォークしたサブエージェントの呼び出しごとのモデルになる［A-2026-11-26-20］
 - フォルダ名 `synced` と `anthropic-skills` は予約されていて、その名前のスキルは読み込まれない［D-claude-code-skills］
+- 端末で claude.ai のアカウントのスキルを取り込むとき、短い非対話実行はダウンロード前に終わることがある。取り込んで一覧を待ってから指示に答えさせるには `CLAUDE_CODE_SYNC_SKILLS=1` を設定する［A-2026-11-29-4］
+- `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
+- 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
+- `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
 - 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。ほかの組み込みスキルと同名のスキルは、組み込みのコマンドを置き換えるが別名は置き換えない［A-2026-11-24-43、A-2026-11-24-16］
 
 ### サブエージェント
@@ -167,6 +171,7 @@
 - 主なフィールド：`tools`（省くと全ツールを継承）、`disallowedTools`、`model`、`permissionMode`、`maxTurns`、`skills`（本文ごと先に読ませる）、`effort`、`isolation: worktree`［D-claude-code-sub-agents］
 - `model` には `sonnet`・`opus`・`haiku`・`fable`、モデルID、`inherit` が書ける。省くと、呼び出した会話と同じモデルで動く［D-claude-code-sub-agents］
 - `autoCompactWindow` は100000以上の整数で書く。frontmatter では `200k` は200と読まれ、下限未満として無視される〔v2.1.296以降〕。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` も設定したときは、`autoCompactWindow`・モデルの文脈窓・その変数の窓のうち最小のものが使われる〔v2.1.312以降〕［A-2026-11-19-13］
+- `claude --agent <名前>` は、セッション全体をそのサブエージェントのツール制限とモデルで動かす。`Explore` などの組み込みサブエージェントも渡せる［A-2026-11-29-5］
 - サブエージェントは、新しい独立した文脈で始まる。会話履歴・呼び出し済みのスキル・読み込み済みのファイルは見えない［D-claude-code-sub-agents］
 - サブエージェントのシステムプロンプトは、定義の本文と環境情報だけで、Claude Code 本体のシステムプロンプトは入らない［D-claude-code-sub-agents］
 - CLAUDE.md の階層は、サブエージェントにも読み込まれる（組み込みの Explore と Plan は読まない。`omitClaudeMd: true` で外せる〔v2.1.271以降〕）［D-claude-code-sub-agents］
@@ -242,6 +247,8 @@
 - `--tools`：使える組み込みツールそのものを絞る（`""` で全部オフ、`"Bash,Edit,Read"` のように列挙）。MCPツールには効かない［D-claude-code-cli-reference］
 - `--disallowedTools`：deny ルール。`"mcp__*"` で全MCPツールを外す［D-claude-code-cli-reference］
 - MCPサーバーを渡したものだけにするときは `--strict-mcp-config --mcp-config <ファイル>`［D-claude-code-cli-reference］
+- `--restricted` は評価ハーネス向けで、WebFetch と、コマンドやコードを実行する組み込みツールを外す（残すツールは `--tools` に個別に書く）。フラグで渡したフック・プラグイン・MCPサーバーは、なおコマンドを実行できる〔v2.1.248以降〕［A-2026-11-29-2］
+- `--restricted` では、組み込みのファイルツールは作業フォルダと Claude Code 自身の一部のファイルに限られる。読む設定は管理設定と `--settings` だけで、`bypassPermissions` と新しいクラウドセッションは拒否される［A-2026-11-29-2］
 - `-p` に `--mcp-config` を付けると、最初のターンの前にサーバーの接続を待つ（既定で最大30秒）。検証に落ちた項目は飛ばされ、実行は続く。`stream-json` の `system/init` の `mcp_servers` と `mcp_server_errors` で確かめる［D-claude-code-headless］
 
 ### 出力形式

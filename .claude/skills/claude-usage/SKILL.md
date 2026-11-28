@@ -10,7 +10,7 @@ description: >-
 - CLIの非対話実行は `claude -p "指示"`。終了コード0が成功、0以外が失敗［D-claude-code-headless］
 - `-p` は承認が要るツール呼び出しを拒否する。`--allowedTools "Read,Edit,Bash(git diff *)"` で列挙するか `--permission-mode auto` を付ける〔v2.1.302以降〕［D-claude-code-permission-modes、D-claude-code-headless］
 - 機械で読むときは `--output-format json` を付け、本文は `result`、セッションIDは `session_id` から取る［D-claude-code-headless］
-- 起動を速くしたいスクリプト・CIは `--bare` を付ける。フック・スキル・MCP・CLAUDE.md を自動で読まない（設定ファイルの権限ルールは読む）。認証は `ANTHROPIC_API_KEY` が要る［A-2026-11-20-8、D-claude-code-headless］
+- 起動を速くしたい、フックの要らないスクリプト・CIは `--bare` を付ける。フック・スキル・MCP・CLAUDE.md を自動で読まない（設定ファイルの権限ルールは読む）。認証は `ANTHROPIC_API_KEY` が要る［A-2026-11-20-8、A-2026-11-29-1］
 - APIは `/v1/messages` へPOSTし、本文に `model`・`max_tokens`・`messages`、ヘッダーに `x-api-key`・`anthropic-version: 2026-10-21`・`content-type: application/json` を送る（SDKはヘッダーを自動で付ける）［D-platform-working-with-messages、D-platform-api-versioning］
 
 ## モデルの選び方
