@@ -40,9 +40,12 @@ done < <(
 # 設計の関門（2026-11-15追加）：登録済みの設計作業フォルダ（Dropbox含む）の
 # 着手票を検査する。リポジトリに変更が無くても実行する（Dropbox直書きの仕事を拾うため）。
 # pythonが無い環境では警告のみ（道具の不在で全セッションを止めない。未対応経路として扱う）。
+# 2026-11-29から試行として、停止時の検査は止めている（DEC-037の追記）。
+# 戻すときは GATE_ENFORCE=true にする（.claude/settings.json の PreToolUse も戻す）。
+GATE_ENFORCE=false
 GATE_OUTPUT=""
 GATE_STATUS=0
-if [ -f "$REPO_ROOT/scripts/design_gate_check.py" ]; then
+if [ "$GATE_ENFORCE" = "true" ] && [ -f "$REPO_ROOT/scripts/design_gate_check.py" ]; then
   if command -v python >/dev/null 2>&1; then
     GATE_OUTPUT=$(python "$REPO_ROOT/scripts/design_gate_check.py" --hook 2>&1)
     GATE_STATUS=$?

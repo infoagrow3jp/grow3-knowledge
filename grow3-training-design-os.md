@@ -3,7 +3,7 @@ id: grow3-training-design-os
 type: os
 status: canonical
 domain: [training]
-metadata_source_hash: sha256:56b0f5e03f708f3b434dc817321c524c7d31a95dbd0850b911eb016315a36480
+metadata_source_hash: sha256:5a7e92f918beb03f4914483a66d1e19a9a6ab07e6b4d1a2030a7e469f8899121
 related: [grow3-frameworks]
 ---
 # Grow3 研修設計OS
@@ -110,7 +110,7 @@ SSRは、ゲームが製造した生の経験を、自社へ持ち帰れる判�
 
 **ADDIE（基本の5段階）**
 - 分析（Analysis）：誰に・何の課題・どんな行動変容を狙うか。発注者と受講者のニーズのズレを掴む。[→F:認知の非対称性][→F:デザイン思考]
-- 設計（Design）：ゴール（行動）→構造→ワーク→時間 の順で決める。
+- 設計（Design）：ゴール（行動）→構造→ワーク→時間 の順で決める。ゴールから設計することと、参加者が何を発見するかを決めることは区別する（第1部「何を発見するかは固定しない」参照）。
 - 開発（Development）：PPTX・ワークシート等の成果物を作る。
 - 実施（Implementation）：当日ファシリ。
 - 評価（Evaluation）：レベル1〜4で効果を見る。[→F:研修効果・学習転移]
