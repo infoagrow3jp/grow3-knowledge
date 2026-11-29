@@ -154,7 +154,7 @@
 - MCPサーバーが出すスキルは v2.1.331 以降で使える。サーバー側の内容なので、frontmatter の `allowed-tools`・`disallowed-tools`・`hooks`・`model`・`effort`・`context`・`agent`・`background`・`shell`・`paths`・`metadata` は無視され、`!` コマンドは動かず、`@` 参照のファイルは添付されず、`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_SESSION_ID}` は置き換えられない。補助ファイルはMCPリソースとして読まれる［A-2026-11-25-6］
 - MCPサーバーのスキルはベータ。`/` メニューでは `サーバー名:スキル名` と表示され、ほかのスキルは名前のまま［A-2026-11-24-52］
 - frontmatter の `model` は、人が `/名前` でスキルを実行したターンにだけ効く。Claude が呼び出したときは、セッションのモデルのまま［A-2026-11-26-20］
-- 組織が禁止した値、plan モードでの自動の格上げ、auto モードの分類器が非対応のモデルのときも、セッションのモデルのまま。`context: fork` では、値はフォークしたサブエージェントの呼び出しごとのモデルになる［A-2026-11-26-20］
+- plan モード、auto モード、モデルの制限の下でも、セッションのモデルのままになることがある。`context: fork` では、値はフォークしたサブエージェントの呼び出しごとのモデルになる［A-2026-11-30-2］
 - フォルダ名 `synced` と `anthropic-skills` は予約されていて、その名前のスキルは読み込まれない［D-claude-code-skills］
 - 端末で claude.ai のアカウントのスキルを取り込むとき、短い非対話実行はダウンロード前に終わることがある。取り込んで一覧を待ってから指示に答えさせるには `CLAUDE_CODE_SYNC_SKILLS=1` を設定する［A-2026-11-29-4］
 - `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
@@ -232,6 +232,7 @@
 
 - 形は `Tool` か `Tool(指定)`。例：`Bash(npm run build)`（完全一致）、`Read(./.env)`、`WebFetch(domain:example.com)`［D-claude-code-permissions］
 - 評価の順は deny、ask、allow。先に当たったものが結果になる。狭い allow で、広い deny や ask に例外を作ることはできない［D-claude-code-permissions］
+- 権限ルールは、既定ではすべての設定の階層とコマンドライン引数の分が合わさる（ワークスペースの信頼を待つ allow ルールを除く）。どれか1つの階層で deny されたツールは、他の階層では許可できない（例：管理設定の deny は `--allowedTools` で上書きできない）［A-2026-11-30-1］
 - Bash のルールの `*` は、空白を含む任意の文字列に当たる。`*` はサブコマンドの後に置く（`Bash(git log *)`。`Bash(git *)` は git の全コマンドを許す）［D-claude-code-permissions］
 - `Bash(git diff *)` のように `*` の前に空白を入れる。空白がない `Bash(git diff*)` は `git diff-index` にも当たる［D-claude-code-headless］
 - deny にツール名だけを書くと、そのツール自体が Claude から見えなくなる。`Bash(rm *)` のように指定を付けると、当たる呼び出しだけが止まる［D-claude-code-permissions］
