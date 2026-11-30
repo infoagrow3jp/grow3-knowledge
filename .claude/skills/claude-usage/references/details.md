@@ -31,7 +31,9 @@
 ### Claude API（Messages API）
 
 - 最小のリクエストは `/v1/messages` へのPOSTで、本文に `model`・`max_tokens`・`messages`（`role` と `content` の配列）を送る［D-platform-working-with-messages］
-- ヘッダーは `x-api-key`・`anthropic-version`・`content-type: application/json`［D-platform-working-with-messages］
+- APIキーは `Authorization: Bearer <キー>` か旧式の `x-api-key` ヘッダーのどちらか片方で送る。ほかに `anthropic-version`・`content-type: application/json` を送る［A-2026-12-01-2、D-platform-working-with-messages］
+- 組織スコープのキーは、Claude API の各リクエストに `anthropic-workspace-id` ヘッダーが必須（ないと400 `invalid_request_error`）。1つのワークスペースに限ったキーでは省ける（付けるならそのキー自身のワークスペース）［A-2026-12-01-2］
+- APIキーの有効期限は作成時に選び、後から変えられない。失効したキーのリクエストは401 `authentication_error` になる。再び有効にはできないので、新しいキーを作る［A-2026-07-08-4、A-2026-12-01-2］
 - `anthropic-version` ヘッダーは必須。SDK は自動で付ける。最新は `2026-10-21` で、最新版の利用が推奨されている［D-platform-api-versioning］
 - APIバージョンの履歴は `2026-10-21`・`2023-06-01`・`2023-01-01`［D-platform-api-versioning］
 - `2026-10-21` では、assistant メッセージ直下の `document` ブロック、user メッセージの `text` ブロックに付けた空でない `citations`、`temperature`・`top_p`・`top_k` が400になる［D-platform-api-versioning］
@@ -82,7 +84,7 @@
 - 替える前に、モデル別の移行ガイドで破壊的変更を確かめる［D-platform-choosing-a-model、D-platform-fable-5-2-migration］
 - Opus 4.8 以前から `claude-fable-5-2` へ移ると、`thinking` を指定しないリクエストでも思考が走る。`max_tokens` を見直し、思考を減らしたいところは effort を下げる［D-platform-fable-5-2-migration］
 - 別のモデルへ会話を移すと、移行先が読めない `thinking` ブロックはAPIが落とす（リクエストは成功する）［D-platform-fable-5-2-migration］
-- 提供終了日を過ぎたモデルへのリクエストは失敗する。Claude API の Messages API は 404 `not_found_error` を返す。提供終了の60日以上前に通知がある［D-platform-model-deprecations、A-2026-11-26-24］
+- 提供終了日を過ぎたモデルへのリクエストは失敗する。Claude API の Messages API は 404 `not_found_error` を返す。一般公開モデルの提供終了は60日以上前に非推奨のページで告知され、Claude API でそのモデルを使っている顧客にはメールも届く。クラウド経由ではメールに頼らず、自分に当たる日付をそのページで確かめる［A-2026-12-01-11、A-2026-11-26-24］
 - 非推奨のモデルは、提供終了日の前に、公式の非推奨の履歴にある推奨の置き換え先か別の現行モデルへ移す［A-2026-11-26-24］
 - `claude-fable-5-2`・`claude-mythos-5-2` は30日のデータ保持が要る。保持のない組織・ワークスペースのリクエストは400 `invalid_request_error`。従来のゼロデータ保持（ZDR）契約では、Anthropic の明示の許可がない限り使えない［A-2026-11-26-25］
 - Claude Managed Agents で `claude-fable-5-2` へ移すときは、通常はエージェントの `model` フィールドを変えるだけ。詳細は Managed Agents の移行ページの「Migrating between model versions」［A-2026-11-26-25］
@@ -102,7 +104,7 @@
 - サブエージェントを使いすぎるときは、使う場面（並列・文脈の分離・独立した作業）と使わない場面を指示に書く［D-platform-prompting-best-practices］
 - 思考を切っているときの段階的な推論は、答えの前に考えさせ、最終回答を `<answer>` タグに入れさせれば取り出せる。推論を `<thinking>` タグなどで書かせる指示は、モデルによっては拒否される。その場合は思考に任せ、費用や遅延が気になるときは effort を下げる［A-2026-11-22-7］
 - モデル別のプロンプトの手引きがある。使うモデルの手引きを先に読む［D-platform-prompting-best-practices］
-- 残りの文脈窓を自分で把握する機能（context awareness）を持つのは `claude-sonnet-4-5`（非推奨）と `claude-haiku-4-5` だけ［A-2026-11-26-26］
+- 残りの文脈窓を自分で把握する機能（context awareness）を持つのは `claude-sonnet-4-5`（Claude API では提供終了）と `claude-haiku-4-5` だけ［A-2026-11-26-26、A-2026-11-30-5］
 - `claude-fable-5-2` は、effort が `medium` 以上のとき「考えずに直接答えて」と書いても思考を止めない。その行を消して effort を下げる［D-platform-fable-5-2-migration］
 - Claude Code には、リポジトリを読んでも分からないこと（会議で決めたこと、頭の中にしかない手順、必要な環境変数）だけを書く［D-claude-code-best-practices］
 - 手元にある材料は説明せずに渡す（ファイルは `@パス`、コマンド出力はパイプ）［D-claude-code-best-practices］
@@ -143,6 +145,7 @@
 - フィールド名は表のとおりに書く（ハイフン区切り、`when_to_use` だけ下線）。未知のフィールドはエラーなしで無視される［D-claude-code-skills］
 - 起動の制御：`disable-model-invocation: true` は人が `/名前` で呼ぶ専用、`user-invocable: false` は Claude だけが呼ぶ［D-claude-code-skills］
 - `allowed-tools` は、スキルを呼んだターンの間だけ許可する（次のメッセージで消える）［D-claude-code-skills］
+- 同梱スクリプトを承認なしで動かすときは、`allowed-tools` の Bash ルールと本文のコマンドを一致させる。公式の例は両方でパスを引用符で囲む（`Bash("${CLAUDE_SKILL_DIR}/scripts/render.sh" *)` と `"${CLAUDE_SKILL_DIR}/scripts/render.sh" <csv-file>`）［A-2026-12-01-9］
 - `context: fork` を付けると、スキルを別のサブエージェントの文脈で実行する［D-claude-code-skills］
 - 呼び出された本文は会話に残り続け、後のターンで読み直されない。作業全体に効かせたい指示は「編集のたびに〜する」のように書く［D-claude-code-skills］
 - `paths` は、スキルを自動で起動させるファイルのglob（カンマ区切りかYAMLの配列）。基準は作業ディレクトリで、その外のファイルには当たらない。主会話では、同じGit worktree内のサブディレクトリへ `cd` しても、主たる作業ディレクトリが基準のまま［A-2026-11-20-13］
@@ -300,12 +303,11 @@
 ## 使わないもの
 
 - 使わない：`temperature`・`top_p`・`top_k`（代わりに指示文で調整する）。APIバージョン `2026-10-21` では、どのモデルでも400。それより前のAPIバージョンでも、4.7以降のモデルは既定以外の値で400［D-platform-api-versioning、D-platform-model-deprecations、D-platform-working-with-messages］
-- 使わない：assistant メッセージ末尾のプリフィル（代わりに構造化出力かシステムプロンプトの指示）。受け付けるかはAPIバージョンでなくモデルで決まる。4.5以前のモデルは、提供終了でない限り受け付け、それ以外のモデルは400。会話の途中に assistant メッセージを入れることは影響を受けない。非推奨の `claude-opus-4-5`・`claude-sonnet-4-5` の推奨の置き換え先は、プリフィルを受け付けない［A-2026-11-25-9、A-2026-11-26-27、D-platform-prompting-best-practices］
+- 使わない：assistant メッセージ末尾のプリフィル（代わりに構造化出力かシステムプロンプトの指示）。受け付けるかはAPIバージョンでなくモデルで決まる。4.5以前のモデルは、提供終了でない限り受け付け、それ以外のモデルは400。会話の途中に assistant メッセージを入れることは影響を受けない。非推奨の `claude-opus-4-5` と提供終了の `claude-sonnet-4-5` の推奨の置き換え先は、プリフィルを受け付けない［A-2026-11-25-9、A-2026-11-26-27、A-2026-11-30-5、D-platform-prompting-best-practices］
 - 使わない：`thinking` の `budget_tokens`（代わりに effort。上限は `max_tokens` で切る）。4.7以降のモデルで400、Opus 4.6 と Sonnet 4.6 では非推奨［D-platform-prompting-best-practices、D-platform-models-overview］
 - 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `thinking: {type: "disabled"}`（代わりに effort を下げる）。400［D-platform-fable-5-2-migration］
 - 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `tool_choice` の `{type: "any"}`・`{type: "tool", name: "..."}`（代わりに `{type: "auto"}`）。400［D-platform-fable-5-2-migration］
-- 使わない：`claude-sonnet-4-5-20250929`（代わりに `claude-sonnet-5-5`）。非推奨で、提供終了は2026年11月30日［D-platform-model-deprecations］
-- 使わない：日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-5`）。日付つきIDと同じ2026年11月30日に提供終了。提供終了後、Claude Code は `There's an issue with the selected model` で始まるエラーを出す。フォールバックのモデル列を設定していれば次のモデルへ切り替わる［A-2026-11-19-16］
+- 使わない：`claude-sonnet-4-5-20250929`・日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-5`）。2026年11月30日に提供終了し、Claude API へのリクエストはエラーになる。他のプラットフォームに当たる日付は、非推奨のページの Overview で確かめる。提供終了後、Claude Code は `There's an issue with the selected model` で始まるエラーを出し、フォールバックのモデル列を設定していれば次のモデルへ切り替わる［A-2026-11-30-5、A-2026-12-01-11、A-2026-12-01-10、A-2026-11-19-16］
 - 使わない：`claude-opus-4-5-20251101`・日付なしの `claude-opus-4-5`（代わりに `claude-opus-5-5`）。2026年11月23日に非推奨となり、Claude API での提供終了は2027年1月22日。移行は Opus 5.5 の移行ガイドの「Migrating from Claude Opus 4.5 or earlier」を読む。Claude Code や他のプラットフォームに当たる日付は、非推奨の表の Overview で確かめる［A-2026-11-23-7、A-2026-11-24-46］
 - 使わない：`claude-mythos-preview`（非推奨。提供終了日は未発表）［D-platform-model-deprecations］
 - 使わない：提供終了のモデル。`claude-opus-4-1-20250805`・`claude-opus-4-20250514`（代わりに `claude-opus-4-8`）、`claude-sonnet-4-20250514`・`claude-3-7-sonnet-20250219`（代わりに `claude-sonnet-5-5`）、`claude-3-5-haiku-20241022`・`claude-3-haiku-20240307`（代わりに `claude-haiku-4-5-20251001`）［D-platform-model-deprecations］
