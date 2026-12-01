@@ -53,8 +53,8 @@ description: >-
 - 使わない：`claude-fable-5-2` での `thinking: {type: "disabled"}` と `tool_choice` の `any`・`tool`（代わりに effort を下げる・`auto` にする。400）［D-platform-fable-5-2-migration］
 - 使わない：`claude-opus-4-5-20251101`・日付なしの `claude-opus-4-5`（代わりに `claude-opus-5-5`。Claude API では 2027-01-22 に提供終了）［A-2026-11-23-7、A-2026-11-24-46］
 - 使わない：提供終了の `claude-sonnet-4-5-20250929`・日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-5`）［A-2026-11-30-5、A-2026-12-01-11、A-2026-12-01-10］
+- 使わない：`claude-opus-4-8` への `speed: "fast"`（代わりに `speed` を外す。fast mode を続けるなら `claude-opus-5-5` で残す。エラーになる）［A-2026-11-30-9］
 - 使わない：提供終了の `claude-opus-4-1-20250805`・`claude-opus-4-20250514`・`claude-sonnet-4-20250514`・`claude-3-7-sonnet-20250219`・`claude-3-5-haiku-20241022`・`claude-3-haiku-20240307`（代わりに現行のモデルID）［D-platform-model-deprecations］
 - 使わない：`--enable-auto-mode`（代わりに `--permission-mode auto`。削除済み）［D-claude-code-cli-reference］
-- 使わない：`--remote`（代わりに `--cloud`。非推奨の別名）［D-claude-code-cli-reference］
 
 詳細は references/details.md、最近の変更は references/changelog/。

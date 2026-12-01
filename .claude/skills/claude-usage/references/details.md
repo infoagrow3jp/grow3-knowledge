@@ -88,6 +88,10 @@
 - 非推奨のモデルは、提供終了日の前に、公式の非推奨の履歴にある推奨の置き換え先か別の現行モデルへ移す［A-2026-11-26-24］
 - `claude-fable-5-2`・`claude-mythos-5-2` は30日のデータ保持が要る。保持のない組織・ワークスペースのリクエストは400 `invalid_request_error`。従来のゼロデータ保持（ZDR）契約では、Anthropic の明示の許可がない限り使えない［A-2026-11-26-25］
 - Claude Managed Agents で `claude-fable-5-2` へ移すときは、通常はエージェントの `model` フィールドを変えるだけ。詳細は Managed Agents の移行ページの「Migrating between model versions」［A-2026-11-26-25］
+- `claude-opus-4-8` に `speed: "fast"` を付けたリクエストはエラーになる（fast mode は削除された。モデル自体は使える）。そのモデルのまま使うなら `speed` を外す。fast mode を続けるなら `claude-opus-5-5` へ移して `speed: "fast"` を残す［A-2026-11-30-9］
+- `claude-fable-5-2` は Messages API の fast mode（`speed: "fast"`）に使える。`speed: "fast"` を付けた既存のリクエストは fast mode で動きうるので、要らなければ `speed` を外す。`claude-opus-4-8` へ送るリクエスト（再試行など）には `speed` を付けない［A-2026-12-02-31］
+- fast mode のリクエストが `claude-opus-4-8` にフォールバックしうるときは、そのモデルのフォールバックの項目（Fallback for fast mode requests）で、サーバー側のフォールバックと SDK のミドルウェアそれぞれで何を設定するかを確かめる［A-2026-11-30-7］
+- Claude Managed Agents で `claude-opus-4-8` に `speed: "fast"` を設定したエージェントは更新する。そのモデルのまま使うなら、`speed` を除き、残したい設定を繰り返した `model` オブジェクトを送る。更新で新しいエージェントの版ができ、その版を使うには、モデルの提供終了のときと同じ切り替えをする［A-2026-11-30-8］
 
 ## 指示の書き方
 
@@ -163,7 +167,7 @@
 - `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
 - 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
 - `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
-- 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。ほかの組み込みスキルと同名のスキルは、組み込みのコマンドを置き換えるが別名は置き換えない［A-2026-11-24-43、A-2026-11-24-16］
+- 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。組み込みスキルと同名のスキルは、Claude Code が予約している名前でない限り、組み込みのコマンドを置き換えるが別名は置き換えない（例：プロジェクトの `doctor` スキルは `/doctor` を置き換え、別名 `/checkup` は組み込みのスキルを動かす）。自分のスキルが読み込まれたかは、端末のセッションの `/skills`（組み込みのスキルは出ない）で確かめる［A-2026-11-24-43、A-2026-11-24-16、A-2026-12-02-28］
 
 ### サブエージェント
 
@@ -213,6 +217,8 @@
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
 - 開始時のモードは、`--permission-mode`（または `--dangerously-skip-permissions`）、設定ファイルの `permissions.defaultMode`、組み込みの既定の順で決まる［D-claude-code-permission-modes］
 - `claude -p` とSDKの組み込みの既定は `default`（Manual）〔v2.1.302以降〕。承認が要る呼び出しは、許可ルール・フック・`--permission-prompt-tool` が承認しない限り拒否される［D-claude-code-permission-modes、D-claude-code-headless］
+- 対話の端末と VS Code のセッションの組み込みの開始モードは、全プラン・全プロバイダーで auto〔v2.1.283以降〕［A-2026-12-02-24］
+- 端末のセッションで、auto モードの分類器が3回続けて止めると、「Claude Code will automatically block this request」と出て2分間待つ。上下の矢印キーで待たせ続けられる。時間が切れると操作は止められ、Claude は作業を続ける。再試行を許すには、`/permissions` の「Recently blocked」で承認する［A-2026-12-02-24］
 - プロジェクトの `.claude/settings.json` と `.claude/settings.local.json` に書いた `defaultMode` の `auto` と `bypassPermissions` は効かない［D-claude-code-permission-modes］
 - `--allowedTools` に入れたツールは承認なしで動く。入れていないツールも、承認の要らない呼び出しは動く［D-claude-code-headless］
 - auto モードで始めた実行では、中身のない `Bash` の許可は外され、コマンドごとに分類器が判断する［D-claude-code-headless］
@@ -283,6 +289,10 @@
 - 必要なもの：v2.1.330 以降、認証済みの GitHub CLI 2.63 以降。git が 2.38 より古いと merge は手動になる。ネイティブ Windows では監視が始まらない［A-2026-11-24-16］
 - `/ship` は確認なしでコミット・push・PR作成を本人名で行う。`bypassPermissions` モードでは監視が始まらない。Claude が自律的に動いている間、`gh`・`git` の merge・approve・force-push は止められる［A-2026-11-24-16］
 
+### /code-review
+
+- ローカルのレビューは、リポジトリの既定ブランチの直下の `REVIEW.md` に従う〔v2.1.333以降〕［A-2026-11-30-13］
+
 ### 作業フォルダの追加
 
 - `--add-dir` はファイルへのアクセスを足すだけで、そのフォルダの `.claude/` の設定の大半は読まれない（スキルなどは読まれる）［D-claude-code-cli-reference、D-claude-code-skills］
@@ -309,6 +319,7 @@
 - 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `tool_choice` の `{type: "any"}`・`{type: "tool", name: "..."}`（代わりに `{type: "auto"}`）。400［D-platform-fable-5-2-migration］
 - 使わない：`claude-sonnet-4-5-20250929`・日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-5`）。2026年11月30日に提供終了し、Claude API へのリクエストはエラーになる。他のプラットフォームに当たる日付は、非推奨のページの Overview で確かめる。提供終了後、Claude Code は `There's an issue with the selected model` で始まるエラーを出し、フォールバックのモデル列を設定していれば次のモデルへ切り替わる［A-2026-11-30-5、A-2026-12-01-11、A-2026-12-01-10、A-2026-11-19-16］
 - 使わない：`claude-opus-4-5-20251101`・日付なしの `claude-opus-4-5`（代わりに `claude-opus-5-5`）。2026年11月23日に非推奨となり、Claude API での提供終了は2027年1月22日。移行は Opus 5.5 の移行ガイドの「Migrating from Claude Opus 4.5 or earlier」を読む。Claude Code や他のプラットフォームに当たる日付は、非推奨の表の Overview で確かめる［A-2026-11-23-7、A-2026-11-24-46］
+- 使わない：`claude-opus-4-8` への `speed: "fast"`（代わりに `speed` を外す。fast mode を続けるなら `claude-opus-5-5`）。エラーになる［A-2026-11-30-9］
 - 使わない：`claude-mythos-preview`（非推奨。提供終了日は未発表）［D-platform-model-deprecations］
 - 使わない：提供終了のモデル。`claude-opus-4-1-20250805`・`claude-opus-4-20250514`（代わりに `claude-opus-4-8`）、`claude-sonnet-4-20250514`・`claude-3-7-sonnet-20250219`（代わりに `claude-sonnet-5-5`）、`claude-3-5-haiku-20241022`・`claude-3-haiku-20240307`（代わりに `claude-haiku-4-5-20251001`）［D-platform-model-deprecations］
 - 使わない：`--enable-auto-mode`（代わりに `--permission-mode auto`）。v2.1.111 で削除［D-claude-code-cli-reference］
