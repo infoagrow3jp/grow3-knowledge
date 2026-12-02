@@ -76,6 +76,9 @@
 - 圧縮の窓の大きさ（`CLAUDE_CODE_AUTO_COMPACT_WINDOW`）は100K トークン以上の数で指定する（例：`200000`）。値を引用した警告が出たら、そのセッションは指定どおりの値を使っていないので、数を指定し直す。`200k`・`1M` の書き方は v2.1.304 以降［A-2026-11-19-14］
 - `--fallback-model sonnet,haiku` のように渡すと、主モデルが混雑・利用不可のときに順に切り替える［D-claude-code-cli-reference］
 - `API Error: 400 Invalid effort level` が出たら v2.1.314 以降へ更新して再起動する。直らなければ `CLAUDE_CODE_EXTRA_BODY` から `output_config.effort` のキーを消す［A-2026-11-20-15］
+- 100万トークンの窓を持つ現行モデル（Fable系、Sonnet 5 以降、Haiku 5.5、Opus 4.7 以降）は、圧縮の窓が既定の `auto` だと約400K トークンで圧縮する（`-p`・SDK の実行も同じ）。システムプロンプト・ツール・指示ファイルが大きい場合や、400K を超えた会話の再開などでは、これより後になる〔v2.1.334以降〕［A-2026-12-03-10、A-2026-12-01-19］
+- 100万トークンまで使うときは `/autocompact 1M`。1回の起動だけなら `--autocompact 1M` の形で渡す（管理設定を含むどの設定の窓より優先し、保存値は変えない）。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` が有効な値なら、このコマンド・フラグ・`autoCompactWindow` より優先する［A-2026-12-03-10］
+- 考える設定をオフにできないモデルへオフの指定で送ると、Claude Code はその指定を外して送り直す。そのリクエストではモデルが思考することがある〔v2.1.334以降〕［A-2026-12-01-19］
 - フォーク・フォークしたスキル・チームメイト以外のサブエージェントの effort は、`CLAUDE_CODE_EFFORT_LEVEL`、起動元サブエージェントの `effort` かそのターンだけの指定（スキルの `effort` など）、`CLAUDE_CODE_SUBAGENT_EFFORT` のうち最初に当たるものになる。どれもなければ、主会話と同じモデルではセッションの指定に従い、別のモデルではその指定は効かない［A-2026-11-20-14、A-2026-11-20-15］
 - サブエージェントのモデルは、呼び出し時の `model` 指定、定義の `model`、環境変数 `CLAUDE_CODE_SUBAGENT_MODEL`、親のモデルの順で決まる［D-claude-code-sub-agents］
 
@@ -167,6 +170,7 @@
 - `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
 - 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
 - `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
+- 端末と VS Code のセッションでは、claude.ai から取り込んだスキルの `!` コマンドが、通常の権限確認のもとで実行されうる。止めるときは設定 `disableSkillShellExecution` をオンにする（自分のスキルとプラグインの `!` コマンドも止まる）［A-2026-12-03-8］
 - 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。組み込みスキルと同名のスキルは、Claude Code が予約している名前でない限り、組み込みのコマンドを置き換えるが別名は置き換えない（例：プロジェクトの `doctor` スキルは `/doctor` を置き換え、別名 `/checkup` は組み込みのスキルを動かす）。自分のスキルが読み込まれたかは、端末のセッションの `/skills`（組み込みのスキルは出ない）で確かめる［A-2026-11-24-43、A-2026-11-24-16、A-2026-12-02-28］
 
 ### サブエージェント
@@ -178,6 +182,9 @@
 - 主なフィールド：`tools`（省くと全ツールを継承）、`disallowedTools`、`model`、`permissionMode`、`maxTurns`、`skills`（本文ごと先に読ませる）、`effort`、`isolation: worktree`［D-claude-code-sub-agents］
 - `model` には `sonnet`・`opus`・`haiku`・`fable`、モデルID、`inherit` が書ける。省くと、呼び出した会話と同じモデルで動く［D-claude-code-sub-agents］
 - `autoCompactWindow` は100000以上の整数で書く。frontmatter では `200k` は200と読まれ、下限未満として無視される〔v2.1.296以降〕。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` も設定したときは、`autoCompactWindow`・モデルの文脈窓・その変数の窓のうち最小のものが使われる〔v2.1.312以降〕［A-2026-11-19-13］
+- 組み込みの Explore と Plan は、Bash と MCP のツールを使える（Edit・Write・NotebookEdit は除く）。読み取り専用とは扱わない［A-2026-12-03-9］
+- `tools` に Bash を入れたサブエージェントは、Edit・Write がなくても Bash でファイルを変えられる［A-2026-12-03-9］
+- 定義の `mcpServers` は、継承するMCPサーバーに足す指定で、絞る指定ではない。プラグインのサブエージェントでは無視される［A-2026-12-03-9］
 - `claude --agent <名前>` は、セッション全体をそのサブエージェントのツール制限とモデルで動かす。`Explore` などの組み込みサブエージェントも渡せる［A-2026-11-29-5］
 - サブエージェントは、新しい独立した文脈で始まる。会話履歴・呼び出し済みのスキル・読み込み済みのファイルは見えない［D-claude-code-sub-agents］
 - サブエージェントのシステムプロンプトは、定義の本文と環境情報だけで、Claude Code 本体のシステムプロンプトは入らない［D-claude-code-sub-agents］
@@ -292,6 +299,7 @@
 ### /code-review
 
 - ローカルのレビューは、リポジトリの既定ブランチの直下の `REVIEW.md` に従う〔v2.1.333以降〕［A-2026-11-30-13］
+- ローカルのレビューは、コミットした変更より上のフォルダにある `REVIEW.md` にも従う〔v2.1.334以降〕［A-2026-12-01-19］
 
 ### 作業フォルダの追加
 
@@ -304,10 +312,16 @@
 - 思考のトークンは出力トークンとして数えられ、`max_tokens` は思考と本文の合計にかかる。小さいと、本文が出る前に `stop_reason: "max_tokens"` で止まる。`max_tokens` を増やすか effort を下げる［D-platform-fable-5-2-migration］
 - 履歴は追記だけにする。assistant のターンは、APIが返したとおりに（`thinking` ブロックごと）足す［D-platform-prompting-best-practices］
 - `claude-fable-5-2` では、会話の途中で `system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。同じ本文の再送では直らない［D-platform-fable-5-2-migration］
+- `claude-fable-5-1` でも、2026年8月31日以降の新規アカウントは、`system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。`claude-fable-5-2`・`claude-mythos-5-2` は、`prefix_mismatch_behavior` が未指定ならすべてのアカウントで400［A-2026-09-01-14、A-2026-11-09-13］
+- ベータヘッダー `thinking-binding-controls-2026-08-01` を付けると、`thinking.block_binding.prefix_mismatch_behavior` で、この確認に落ちたブロックを拒否する（`error`）か落とす（`drop_block`）かを指定できる。落とされたブロックは応答の `input_transformations` に出る［A-2026-09-01-14、D-platform-fable-5-2-migration］
+- 同じベータヘッダーで `input_transformations` に出る `thinking_mismatch_allowed` は、確認に落ちたが適用されずにそのままモデルへ届いたブロック。確認を適用する前に記録して、`system`・`tools`・過去のメッセージを書き換えている箇所を探す［A-2026-09-14-5］
+- `claude-fable-5-1`・`claude-mythos-5-1` の `thinking` ブロックは、作ったモデルかそれより新しいモデルにだけ引き継がれる。前のモデルへ送り返すと、APIがそのブロックを落とす［A-2026-09-01-14］
+- `claude-fable-5-2`・`claude-mythos-5-2` の `thinking` ブロックは、作ったアカウントか、それに連携したアカウントでだけ使える。保存した会話を再送するときは、そのアカウントから送る［A-2026-11-09-12、D-platform-fable-5-2-migration］
+- advisor ツールで実行役を `claude-fable-5-2`・`claude-mythos-5-2` にするときは、advisor をこの2モデルのどちらかにする。ほかは400［A-2026-11-09-13］
 - 途中で指示を変えたいときは、`system` を書き換えずに、途中の `role: "system"` メッセージで足す［D-platform-prompting-best-practices、D-platform-working-with-messages］
 - effort は `output_config` の `effort` で指定する（例：`output_config={"effort": "high"}`）［D-platform-prompting-best-practices］
 - `claude-fable-5-2` と `claude-mythos-5-2` の `tool_choice` は `{type: "auto"}`（既定）と `{type: "none"}` だけが使える［D-platform-fable-5-2-migration］
-- `claude-fable-5-2` では、コンピューター操作のツール `computer_20251124` は400になる（Amazon Bedrock を除く）。`computer_toolset_20260801` を宣言する［D-platform-fable-5-2-migration］
+- `claude-fable-5-2`・`claude-mythos-5-2` では、コンピューター操作のツール `computer_20251124` は400になる（Amazon Bedrock を除く）。`computer_toolset_20260801` を宣言する［A-2026-11-09-13、D-platform-fable-5-2-migration］
 - 出力の形を固定したいときは、構造化出力を使うか、形を指示して従わせる。分類は、ラベルを enum にしたツールか構造化出力を使う［D-platform-prompting-best-practices］
 
 ## 使わないもの
