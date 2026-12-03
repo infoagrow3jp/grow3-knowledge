@@ -16,3 +16,6 @@ _pptx_inspect.py
 _pptx_inspect_report.txt
 _pptx_inspect_stdout.txt
 _redesign_slides.py
+
+# このPCだけのClaudeの設定（公開しない）
+.claude/settings.local.json
