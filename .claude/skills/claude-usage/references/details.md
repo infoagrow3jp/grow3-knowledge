@@ -11,7 +11,9 @@
 - `--output-format` は `text`（既定）・`json`・`stream-json` の3つ［D-claude-code-headless］
 - `json` は結果本文が `result`、セッションIDが `session_id`、概算費用が `total_cost_usd` に入る［D-claude-code-headless］
 - `stream-json` で逐次受け取るときは `--verbose` と `--include-partial-messages` を付ける。`result` メッセージは `type` で探す（タスク通知のように、`result` の後に続いて別のターンを始めるメッセージがあるため）。成功の `result` に最終の本文・費用の累計・セッション情報が入る［A-2026-11-25-1］
-- `--bare` は、フック・スキル・カスタムコマンド・サブエージェント・プラグイン・MCPサーバー・自動メモリ・CLAUDE.md の自動読み込みを省く［D-claude-code-headless、D-claude-code-cli-reference］
+- `--bare` は、フック・スキル・カスタムコマンド・サブエージェント・MCPサーバー・自動メモリ・CLAUDE.md の自動読み込みを省く［A-2026-12-04-6、A-2026-12-04-7、A-2026-12-04-9、A-2026-12-04-15］
+- `-p`・Agent SDK の初回起動で取得するプラグインは、後の起動か SDK の再読み込みまで読み込まれないことがある〔v2.1.335以降〕［A-2026-12-02-35］
+- Agent SDK とクラウドセッションでは、`BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` でバックグラウンドのシェルコマンドの既定の時間制限を延ばせる（前景の時間制限は変わらない）〔v2.1.336以降〕［A-2026-12-03-14］
 - `--bare` は OAuth 資格情報とキーチェーンを読まない。認証は環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper`［D-claude-code-headless］
 - `--bare` で使えるツールは Bash・ファイル読み取り・ファイル編集。必要な文脈は `--append-system-prompt`・`--settings`・`--mcp-config`・`--agents`・`--plugin-dir` で渡す［D-claude-code-headless］
 - `--bare` ではフックが動かない。`--settings` で渡したフック、フラグで読み込むプラグインのフック、Agent SDK のフックのコールバックも動かない。これらのフックが要る実行には使わない［A-2026-11-29-1、D-claude-code-best-practices］
@@ -38,6 +40,7 @@
 - APIバージョンの履歴は `2026-10-21`・`2023-06-01`・`2023-01-01`［D-platform-api-versioning］
 - `2026-10-21` では、assistant メッセージ直下の `document` ブロック、user メッセージの `text` ブロックに付けた空でない `citations`、`temperature`・`top_p`・`top_k` が400になる［D-platform-api-versioning］
 - Messages API は状態を持たない。毎回、会話履歴の全体を送る［D-platform-working-with-messages］
+- ベータの message threads を使うと、後続のリクエストは新しいメッセージだけを送れる。スレッドは短命で保証がないので、アプリ側でも会話全体を持つ。APIが保存した最後の応答から5分で失効する前提で組み、最後の利用から1時間以内に削除される［A-2026-12-04-19］
 - システムプロンプトは最上位の `system` に書く。会話の途中で足す指示は、user ターンの直後に `"role": "system"` のメッセージとして入れる（先頭には置けない。対応モデルは Fable 5.2・Opus 5.5・Sonnet 5.5・Haiku 5.5 など）［D-platform-working-with-messages］
 - 応答の終わり方は `stop_reason` で判定する（`end_turn`・`max_tokens`・`refusal` など）。`refusal` には `stop_details` が付く［D-platform-working-with-messages］
 - SDKでエラーの原因ごとに処理を分けるときは、SDKを最新版へ更新する。APIのエラーにはエラーコード・メッセージ・詳細が付き、コードごとに専用の例外クラス（Go では定数）がある。例：月の上限に達したときの `enforced_spend_limit_reached`（HTTP 429）は `EnforcedSpendLimitReachedError`（Python・Ruby）［A-2026-11-04-1、A-2026-11-26-1］
@@ -135,6 +138,7 @@
 - 確実に強制するフックは `command`・`http`・`mcp_tool` の種類にする。`prompt`・`agent` のフックは別のモデルが判断するので確定的でない［A-2026-11-20-7］
 - フック自体が失敗・タイムアウトしたときも操作を止めたいときは `onFailure: "block"` を足す。`mcp_tool` のフックでの指定は v2.1.328 以降［A-2026-11-20-7、A-2026-11-18-1］
 - フックのイベント `PreSkillShellCommand` は、スキルやコマンドが読み込まれるときのインラインのシェルコマンドを拒否できる〔v2.1.332以降〕。v2.1.331 以前では、設定ファイルにこの名前があると起動時にダイアログが開く［A-2026-11-24-52］
+- ターンが中断されたときに動くフックのイベント `Interrupt` は、止めたのが人・別のセッション・システムのどれかを伝える〔v2.1.335以降〕［A-2026-12-02-35］
 - システムプロンプトの水準で効かせたい指示は `--append-system-prompt` で渡す［D-claude-code-memory］
 - プロジェクト直下の CLAUDE.md は、圧縮（compact）の後に読み直される。会話の中だけで伝えた指示は残らない［D-claude-code-memory］
 - `--add-dir` で足したフォルダの CLAUDE.md は、既定では読まれない（`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` で読む）［D-claude-code-memory］
@@ -161,6 +165,9 @@
 - 本文は短くする。長い資料は同じフォルダの別ファイルに置き、SKILL.md から参照する［D-claude-code-skills］
 - スキルが多いと、一覧の説明が削られる（一覧の予算は文脈の1%）。起動しないときは、説明に利用者が言いそうな語が入っているかを確かめる［D-claude-code-skills］
 - frontmatter が読めないファイルは `claude plugin validate .claude/skills` で探せる〔v2.1.233以降〕［D-claude-code-skills］
+- サンドボックスが有効な間（無効にした後も再起動まで）は、下位フォルダのスキルは、そのフォルダのファイルを扱っても読み込まれない。そのフォルダで起動するか、`/cd` でパスを指定して移る［A-2026-12-04-12］
+- frontmatter の `shell` の既定は `bash`（Git Bash のない Windows では `powershell`）。Git Bash のない Windows で `shell: bash` を指定したスキルは、コマンドを実行する前に失敗する［A-2026-12-04-12］
+- 古いモデル向けに書かれたエージェントのコード（ループの上限、サブエージェント、文脈管理など）は、`/claude-api harness-audit` で洗い出して修正案を差分で受け取れる〔v2.1.335以降〕［A-2026-12-02-35、A-2026-12-04-12］
 - MCPサーバーが出すスキルは v2.1.331 以降で使える。サーバー側の内容なので、frontmatter の `allowed-tools`・`disallowed-tools`・`hooks`・`model`・`effort`・`context`・`agent`・`background`・`shell`・`paths`・`metadata` は無視され、`!` コマンドは動かず、`@` 参照のファイルは添付されず、`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_SESSION_ID}` は置き換えられない。補助ファイルはMCPリソースとして読まれる［A-2026-11-25-6］
 - MCPサーバーのスキルはベータ。`/` メニューでは `サーバー名:スキル名` と表示され、ほかのスキルは名前のまま［A-2026-11-24-52］
 - frontmatter の `model` は、人が `/名前` でスキルを実行したターンにだけ効く。Claude が呼び出したときは、セッションのモデルのまま［A-2026-11-26-20］
@@ -170,7 +177,7 @@
 - `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
 - 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
 - `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
-- 端末と VS Code のセッションでは、claude.ai から取り込んだスキルの `!` コマンドが、通常の権限確認のもとで実行されうる。止めるときは設定 `disableSkillShellExecution` をオンにする（自分のスキルとプラグインの `!` コマンドも止まる）［A-2026-12-03-8］
+- 端末・VS Code・クラウドのセッションでは、claude.ai から取り込んだスキルの `!` コマンドが、通常の権限確認のもとで実行されうる。端末と VS Code で止めるときは設定 `disableSkillShellExecution` をオンにする（自分のスキルとプラグインの `!` コマンドも止まる）［A-2026-12-03-8、A-2026-12-04-12］
 - 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。組み込みスキルと同名のスキルは、Claude Code が予約している名前でない限り、組み込みのコマンドを置き換えるが別名は置き換えない（例：プロジェクトの `doctor` スキルは `/doctor` を置き換え、別名 `/checkup` は組み込みのスキルを動かす）。自分のスキルが読み込まれたかは、端末のセッションの `/skills`（組み込みのスキルは出ない）で確かめる［A-2026-11-24-43、A-2026-11-24-16、A-2026-12-02-28］
 
 ### サブエージェント
@@ -220,6 +227,8 @@
 
 - `--permission-mode` の値は `default`（表示名は Manual。`manual` も可）・`acceptEdits`・`plan`・`auto`・`dontAsk`・`bypassPermissions`［D-claude-code-cli-reference、D-claude-code-permission-modes］
 - 承認なしで動く範囲：`default` は作業フォルダ内のファイル読み取りとサブエージェントの起動など承認の要らない操作だけ（編集・シェルコマンド・ネットワーク要求の多くは承認を求める）、`acceptEdits` は読み取り・ファイル編集・`mkdir` などのファイル操作、`auto` は分類器の確認つきで全部、`dontAsk` は読み取りと、許可ルールかフックが承認したほとんどの呼び出しだけ、`bypassPermissions` は全部［A-2026-11-20-10、A-2026-11-20-11、A-2026-11-23-1］
+- 上の範囲は手元のPCでの動き。クラウドセッションの Accept edits では、ほとんどのクラウドセッションで、多くのシェルコマンドとファイル編集が確認なしで実行される［A-2026-12-04-8］
+- auto モードは、v2.1.336 以降、Bash・PowerShell コマンドのより多くを分類器の審査にかける［A-2026-12-03-14］
 - 作業フォルダ外の最初の読み取りで出る確認は、`-p`・Agent SDK・バックグラウンドセッション・VS Code のチャットパネル・デスクトップアプリでは出ず、読み取りはそのまま実行される［A-2026-11-20-2］
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
 - 開始時のモードは、`--permission-mode`（または `--dangerously-skip-permissions`）、設定ファイルの `permissions.defaultMode`、組み込みの既定の順で決まる［D-claude-code-permission-modes］
@@ -256,6 +265,7 @@
 - `Edit(*)`・`Write(*)`・`NotebookEdit(*)` の allow ルールが事前に承認するのは作業フォルダ内だけ〔v2.1.317以降〕。作業フォルダの外も承認するときは、ツール名だけ（`Edit`・`Read` など）を書く。保護パスへの書き込みとネットワークパスの読み取りは、それでも承認されないことがある［A-2026-11-26-17］
 - ファイルツールの `(*)` の allow ルールで作業フォルダに留めようとしない（v2.1.317 より前はツール名だけと同じ扱い。以後も、Anthropic が作業フォルダの制限を切ると同じになりうる）。留めるときは、作業フォルダ外の読み書きを deny ルールで止める［A-2026-11-26-17］
 - 起動時の警告が `Read(*)` のルールは `adds nothing to Read's default` と言うときは、そのルールを設定ファイルから消してよい［A-2026-11-26-17］
+- `src/**` のように `/**` の前がフォルダ1つの相対パターンは、allow ルールより deny・ask ルールのほうが深い階層まで当たる［A-2026-12-04-9］
 - ルールには正式なツール名を使う。画面上の表示名（例：`Stop Task`）では当たらない［D-claude-code-permissions］
 
 ### ツールの制限
@@ -289,6 +299,7 @@
 - `.mcp.json` のサーバーは、`-p` では確認なしで接続される［D-claude-code-permissions］
 - `.claude/settings.json` の `permissions.allow` は、信頼していないフォルダでは使われず、標準エラーに警告が出る［D-claude-code-permissions］
 - 対策：`--setting-sources user`（プロジェクトの設定と `.mcp.json` を読まない）、`--bare`、`--settings '{"disableAllHooks": true}'`（フックを止める）［D-claude-code-permissions］
+- `--bare` でも、プロジェクトの設定ファイルの `env` と `awsAuthRefresh` などのヘルパーは適用される（`apiKeyHelper` は `--settings` からだけ読む）［D-claude-code-permissions］
 
 ### 組み込みの /ship・/steward
 
