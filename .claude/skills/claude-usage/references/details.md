@@ -239,6 +239,7 @@
 - `--allowedTools` に入れたツールは承認なしで動く。入れていないツールも、承認の要らない呼び出しは動く［D-claude-code-headless］
 - auto モードで始めた実行では、中身のない `Bash` の許可は外され、コマンドごとに分類器が判断する［D-claude-code-headless］
 - `-p` の auto モードでは、分類器が止めた操作だけが拒否され、実行は続く［D-claude-code-best-practices］
+- auto モードが操作を確認できなかったとき、`claude -p` とSDKの実行は `is_error: true`・終了コード1で終わる。`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` でこの扱いを外せる〔v2.1.337以降〕［A-2026-12-04-21］
 - `dontAsk` は、確認が要る呼び出しをすべて拒否する。明示の ask ルールに当たるものと `AskUserQuestion` は、許可ルールがあっても拒否される［D-claude-code-permission-modes、D-claude-code-headless］
 - `--permission-prompts none` は、承認できる人がいない実行で使う〔v2.1.259以降〕。確認が要る要求は拒否され、Claude には再試行しないよう伝わり、`AskUserQuestion` のような人の回答が要るツールは外される［D-claude-code-headless］
 - `--permission-prompts none` は1回の実行だけに効く。以後の実行でも効かせるときは、設定の `permissions.denyInsteadOfPrompting` を `true` にする［D-claude-code-headless］
