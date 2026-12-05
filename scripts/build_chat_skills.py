@@ -27,7 +27,8 @@ SKILLS = {
     "grow3-judgment": [],
     "coaching-training": ["grow3-training-design-os.md", "grow3-coaching-training-os.md"],
     "sns-repurpose": ["grow3-blog-writing-context.md"],
-    "hr-system-design": ["grow3-hr-system-design-os.md", "grow3-frameworks.md"],
+    "hr-system-design": ["grow3-hr-system-design-os.md", "grow3-frameworks.md",
+                         "grow3-marketing-os.md", "grow3-support-os.md"],
 }
 SKIP_DIRS = ("evals/",)
 
