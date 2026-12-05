@@ -3,7 +3,7 @@ id: grow3-marketing-os
 type: os
 status: canonical
 domain: [marketing]
-metadata_source_hash: sha256:b97d09ab3737a38df31794de1ad0766b3a4303f626fa6fa6b914884f8b37f6a6
+metadata_source_hash: sha256:f454714246f96aa412a4b38a6c3dd4e72831100b6c6df290f76d2bd476df6395
 ---
 # グロウスリー マーケティングOS v13（統合完全版）
 
@@ -943,6 +943,8 @@ AIは解決力を持つが、課題設定はできない。「何が本当の問
 この循環を設計することがグロウスリーの支援の核心であり、「道徳なき経済は犯罪であり、経済なき道徳は寝言である」（Section 28）という哲学の実装でもある。
 
 *AIへの注意：労働分配率・人時生産性・粗利率の数値は業種・規模によって大きく異なる。具体的な数値を提示する際は「目安」として扱い、断定しないこと。*
+
+制度の設計でこの考え方を当てる所は、`grow3-hr-system-design-os.md` 第5部（賃金移行・賞与・昇給）。
 
 ---
 

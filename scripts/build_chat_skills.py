@@ -29,6 +29,7 @@ SKILLS = {
     "sns-repurpose": ["grow3-blog-writing-context.md"],
     "hr-system-design": ["grow3-hr-system-design-os.md", "grow3-frameworks.md",
                          "grow3-marketing-os.md", "grow3-support-os.md"],
+    "brand-review": ["grow3-marketing-os.md"],
 }
 SKIP_DIRS = ("evals/",)
 
