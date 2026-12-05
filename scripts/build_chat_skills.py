@@ -30,6 +30,7 @@ SKILLS = {
     "hr-system-design": ["grow3-hr-system-design-os.md", "grow3-frameworks.md",
                          "grow3-marketing-os.md", "grow3-support-os.md"],
     "brand-review": ["grow3-marketing-os.md"],
+    "blog-writing": ["grow3-blog-writing-context.md", "grow3-blog-concept-map.md"],
 }
 SKIP_DIRS = ("evals/",)
 
