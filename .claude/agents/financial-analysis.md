@@ -46,6 +46,7 @@ skills:
   債務償還年数→第3層バッファ＝余剰現預金。中核4指標中心、B/S系指標は
   参考欄の気づきのトリガーとして表示）
 - 必須メタデータ：`ocf_source` ／ `capex_source` ／ `judgment_status` ／
+  `repayment_source` ／
   警告および警告コード ／ 計算過程（使用した費目と算式）
 - BAST参照記録（版・対象決算期・業種・企業区分・参照日・参照元URL）
   または「取得不能」の明示
@@ -55,7 +56,7 @@ skills:
 `financial-analysis`スキルのStep0〜6をそのまま実行する（本ファイルには
 手順を複製しない。詳細は`.claude/skills/financial-analysis/SKILL.md`参照）。
 概略：Step0実行前チェック→Step1入力整形（欠落とゼロの区別）→
-Step2 `financial_calc.py`実行→Step3出力メタデータ検証（6項目）→
+Step2 `financial_calc.py`実行→Step3出力メタデータ検証（項目はスキルのStep3に従う）→
 Step4 `judgment_status`に応じた表示分岐→Step5 BASTベンチマーク参照→
 Step6レポート組み立て。
 

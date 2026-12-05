@@ -3,7 +3,7 @@ id: grow3-hr-system-design-os
 type: os
 status: canonical
 domain: [hr]
-metadata_source_hash: sha256:74c9100bc5d9d6437873bb068e16abe045e343c0e515f7596e23b669db9b848c
+metadata_source_hash: sha256:5f3449809e184eb704b69a34b40327596363bdcc42b7f30c2007ec5e6d1528a9
 related: [grow3-frameworks, grow3-training-design-os]
 ---
 # Grow3 人事制度設計OS
@@ -259,7 +259,7 @@ Grow3の評価基準は「期待する役割を果たしてくれたらありが
 ---
 
 ## 運用メモ
-- 4ファイル体制：理論の地図 `grow3-frameworks.md`、研修設計の型 `grow3-training-design-os.md`、採点軸 `grow3-training-scoring-axes.md`、本ファイル＝人事制度設計の型。人事案件では本ファイルを主、frameworksを参照辞書として使う。
+- ファイル体制：理論の地図 `grow3-frameworks.md`、研修設計の型 `grow3-training-design-os.md`、本ファイル＝人事制度設計の型。研修の採点は、`grow3-training-design-os.md` 第6部のルーティングに従う（単一の採点軸ファイルは無い）。人事案件では本ファイルを主、frameworksを参照辞書として使う。
 - 出典の系譜：制度骨格は榎本あつし氏（MillReef）「A4一枚評価制度」方式がベース。帳票はMillReef／PARTNERS-LINK等の著作物のため、本OSは方法論記述に留め逐語転載しない。
 - 数値の扱い：パッケージの給与レンジ・係数・点数基準は他社参考サンプル。Grow3標準値ではないため実案件では都度設計する。
 - 未確認事項：「利益5要素」の定義（本パッケージに明示なし）。確認後追記する。

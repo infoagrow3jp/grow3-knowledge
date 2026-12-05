@@ -1,8 +1,10 @@
 {
   "files": {
     "grow3-blog-concept-map.md": {
-      "metadata_source_hash": "sha256:2c5834ae8cda1a54b981128314f3fe5c8a6169983d48a77536a7314e26ba393e",
-      "regenerations": [],
+      "metadata_source_hash": "sha256:93d55b15610251cbddd1a16f1226685bfc27403e8d2235321f023cd4d5babb6d",
+      "regenerations": [
+        "2026-12-06"
+      ],
       "structure": {
         "domain": [
           "blog"
@@ -95,8 +97,10 @@
       }
     },
     "grow3-hr-system-design-os.md": {
-      "metadata_source_hash": "sha256:74c9100bc5d9d6437873bb068e16abe045e343c0e515f7596e23b669db9b848c",
-      "regenerations": [],
+      "metadata_source_hash": "sha256:5f3449809e184eb704b69a34b40327596363bdcc42b7f30c2007ec5e6d1528a9",
+      "regenerations": [
+        "2026-12-06"
+      ],
       "structure": {
         "domain": [
           "hr"
@@ -118,13 +122,11 @@
       }
     },
     "grow3-marketing-os.md": {
-      "metadata_source_hash": "sha256:9544a109ce7b0695114d0e77d0777078a236115c307fbfef714e861e0a0002b5",
+      "metadata_source_hash": "sha256:b97d09ab3737a38df31794de1ad0766b3a4303f626fa6fa6b914884f8b37f6a6",
       "regenerations": [
-        "2026-11-01",
-        "2026-11-01",
-        "2026-11-01",
         "2026-11-09",
-        "2026-11-09"
+        "2026-11-09",
+        "2026-12-06"
       ],
       "structure": {
         "domain": [
@@ -191,15 +193,17 @@
       }
     },
     "grow3-training-design-os.md": {
-      "metadata_source_hash": "sha256:5a7e92f918beb03f4914483a66d1e19a9a6ab07e6b4d1a2030a7e469f8899121",
+      "metadata_source_hash": "sha256:dea70b9698b0cefb7cd01a24156d13daf4b8a5572d09f04f7fec177fca0d0e11",
       "regenerations": [
-        "2026-10-31",
         "2026-11-06",
         "2026-11-15",
         "2026-11-22",
         "2026-11-26",
         "2026-11-26",
-        "2026-11-29"
+        "2026-11-29",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06"
       ],
       "structure": {
         "domain": [
