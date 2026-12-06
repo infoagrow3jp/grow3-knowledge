@@ -77,3 +77,13 @@
   query: "情報資産の地図はどこか（CLAUDE.md の ~/Dropbox/事業資産/00_事業案内・台帳 は無く、Dropbox/00_事業資産/00_事業案内・台帳 にあった）"
   searched: [Dropbox/事業資産, Dropbox/00_事業資産/00_事業案内・台帳]
   result: fallback_used
+- date: 2026-12-06
+  type: canonical_not_found
+  query: "MVV（ミッション・ビジョン・バリュー）の独立した正本はどれか（HPの会社概要ページにあると、あとで本人から教わった）"
+  searched: [INDEX.md, grow3-marketing-os.md, grow3-frameworks.md, grow3-business-model.md, 用語と関連.md, 資料の概要.csv]
+  result: fallback_used
+- date: 2026-12-06
+  type: fallback_used
+  query: "判断循環理論・SSR螺旋・モノサシ化（線と余白）の正本はどれか"
+  searched: [INDEX.md, grow3-frameworks.md, grow3-support-os.md, 用語と関連.md, 資料の概要.csv, Obsidian/Grow3/04_Grow3運営/支援OS]
+  result: fallback_used
