@@ -21,9 +21,11 @@
 - `--bare` でも設定ファイルとその権限ルールは読まれる。`~/.claude/settings.json` のフックと、プロジェクトの `.mcp.json` のMCPサーバーは動かない［A-2026-11-20-8］
 - `--bare` なしの `-p` は、信頼確認のダイアログを出さずに、作業フォルダの `.claude/settings.json` のフックと `.mcp.json` のサーバーを読み込む［D-claude-code-headless］
 - 止めどころは `--max-turns <回数>` と `--max-budget-usd <金額>`（どちらも `-p` 専用）。金額は概算で、上限を超えることがある［D-claude-code-cli-reference、D-claude-code-best-practices］
-- `-p` では、指示文に `/スキル名` を入れるとスキルが展開される。`/login` など端末専用の組み込みコマンドは使えない［D-claude-code-headless］
+- `-p` でスキルやカスタムコマンドを実行するときは、指示文を `/スキル名` で始める。`/login` など端末専用の組み込みコマンドは使えない［A-2026-12-06-1、D-claude-code-headless］
 - 非対話実行のページに、MCPサーバーが出すスキルには対応しないとの記載がある［A-2026-11-25-1］
-- バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める（`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` で変更）［D-claude-code-headless］
+- バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める（`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` で変更）。主会話が起こしたバックグラウンドコマンドの実行中は、この10分の上限では打ち切らず、コマンドの終了か時間制限まで待つ［D-claude-code-headless］
+- `--input-format stream-json` を使うプログラムが標準入力と標準出力の両方を閉じると、バックグラウンドのコマンドと Monitor の監視が `Nothing reads the output any more` を標準エラーに出して止まりうる。完了させるには、実行が終了するまで標準出力を読み続ける［A-2026-12-06-1］
+- `--max-budget-usd` の上限に達すると、残りのバックグラウンド作業は待たずに止められる［A-2026-12-06-1］
 - SIGTERM で止めると終了コード143で、進行中のターンは未完のまま残る。ターンを終わらせたいときは SIGINT を先に送る［D-claude-code-headless］
 - セッションを保存しないときは `--no-session-persistence`（`-p` 専用。再開できなくなる）［D-claude-code-cli-reference］
 - `claude auth login` は、claude.ai のログインを保存できなかったとき、終了コード1で終わり、確かめる点（残っているロックファイル、ディスクの空きなど）を出す［A-2026-11-24-52］
@@ -155,7 +157,8 @@
 - frontmatter は、ファイルの1行目が `---` のときだけ読まれる。YAMLが壊れていると、本文だけが読まれ、説明での自動起動が効かない［D-claude-code-skills］
 - フィールド名は表のとおりに書く（ハイフン区切り、`when_to_use` だけ下線）。未知のフィールドはエラーなしで無視される［D-claude-code-skills］
 - 起動の制御：`disable-model-invocation: true` は人が `/名前` で呼ぶ専用、`user-invocable: false` は Claude だけが呼ぶ［D-claude-code-skills］
-- `allowed-tools` は、スキルを呼んだターンの間だけ許可する（次のメッセージで消える）［D-claude-code-skills］
+- `allowed-tools` に書いたツールは、スキルを呼び出すと一時的に承認なしで使える。主会話では、呼び出したターンが終わった後にメッセージを送ると許可が消える。セッション全体で許可するときは権限設定の allow ルールに足す［A-2026-12-06-4］
+- auto モードでは、`allowed-tools` に書いた Bash・PowerShell のコマンドも分類器が止めることがある［D-claude-code-skills］
 - 同梱スクリプトを承認なしで動かすときは、`allowed-tools` の Bash ルールと本文のコマンドを一致させる。公式の例は両方でパスを引用符で囲む（`Bash("${CLAUDE_SKILL_DIR}/scripts/render.sh" *)` と `"${CLAUDE_SKILL_DIR}/scripts/render.sh" <csv-file>`）［A-2026-12-01-9］
 - `context: fork` を付けると、スキルを別のサブエージェントの文脈で実行する［D-claude-code-skills］
 - 呼び出された本文は会話に残り続け、後のターンで読み直されない。作業全体に効かせたい指示は「編集のたびに〜する」のように書く［D-claude-code-skills］
@@ -239,6 +242,7 @@
 - `--allowedTools` に入れたツールは承認なしで動く。入れていないツールも、承認の要らない呼び出しは動く［D-claude-code-headless］
 - auto モードで始めた実行では、中身のない `Bash` の許可は外され、コマンドごとに分類器が判断する［D-claude-code-headless］
 - `-p` の auto モードでは、分類器が止めた操作だけが拒否され、実行は続く［D-claude-code-best-practices］
+- auto モードが操作を確認できなかったとき、`claude -p` とSDKの実行は `is_error: true`・終了コード1で終わる。`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` でこの扱いを外せる〔v2.1.337以降〕［A-2026-12-04-21］
 - `dontAsk` は、確認が要る呼び出しをすべて拒否する。明示の ask ルールに当たるものと `AskUserQuestion` は、許可ルールがあっても拒否される［D-claude-code-permission-modes、D-claude-code-headless］
 - `--permission-prompts none` は、承認できる人がいない実行で使う〔v2.1.259以降〕。確認が要る要求は拒否され、Claude には再試行しないよう伝わり、`AskUserQuestion` のような人の回答が要るツールは外される［D-claude-code-headless］
 - `--permission-prompts none` は1回の実行だけに効く。以後の実行でも効かせるときは、設定の `permissions.denyInsteadOfPrompting` を `true` にする［D-claude-code-headless］
