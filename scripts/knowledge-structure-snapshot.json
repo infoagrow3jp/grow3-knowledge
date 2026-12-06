@@ -22,9 +22,13 @@
       }
     },
     "grow3-frameworks.md": {
-      "metadata_source_hash": "sha256:2ff64a91088d429c7e5195e22179cf6a6004e74ab69e4e7a1c0c2c260c587637",
+      "metadata_source_hash": "sha256:1a87489d36ff40d9aa02eaa00e16a103525c8306378cd8c362a05f6fd904fdcd",
       "regenerations": [
         "2026-11-07",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06",
         "2026-12-06",
         "2026-12-06",
         "2026-12-06",
@@ -131,10 +135,11 @@
       }
     },
     "grow3-marketing-os.md": {
-      "metadata_source_hash": "sha256:f454714246f96aa412a4b38a6c3dd4e72831100b6c6df290f76d2bd476df6395",
+      "metadata_source_hash": "sha256:983f4eaff9c5d3706010026c6037f767101f26ed967b5753808b5994492e0151",
       "regenerations": [
         "2026-11-09",
         "2026-11-09",
+        "2026-12-06",
         "2026-12-06",
         "2026-12-06"
       ],
