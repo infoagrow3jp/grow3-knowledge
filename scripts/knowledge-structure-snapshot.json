@@ -97,8 +97,9 @@
       }
     },
     "grow3-hr-system-design-os.md": {
-      "metadata_source_hash": "sha256:b71357f6997ac2c95935a5a7e098adfa76ca67e073decab52ac5a6078d44d448",
+      "metadata_source_hash": "sha256:03e995e32686b990f37aa221ddc8382683b854bdeb7b0e8d3cda0339e6665b65",
       "regenerations": [
+        "2026-12-06",
         "2026-12-06",
         "2026-12-06",
         "2026-12-06",
@@ -197,7 +198,7 @@
       }
     },
     "grow3-training-design-os.md": {
-      "metadata_source_hash": "sha256:dea70b9698b0cefb7cd01a24156d13daf4b8a5572d09f04f7fec177fca0d0e11",
+      "metadata_source_hash": "sha256:6831584d8284e72367a2442c714e24cdc6eb9a771bcc9848deba1bdd2b12cd9f",
       "regenerations": [
         "2026-11-06",
         "2026-11-15",
@@ -205,6 +206,7 @@
         "2026-11-26",
         "2026-11-26",
         "2026-11-29",
+        "2026-12-06",
         "2026-12-06",
         "2026-12-06",
         "2026-12-06"
