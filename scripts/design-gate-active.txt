@@ -17,3 +17,4 @@ except: principle-exploration
 # drafts直下に直接置かれた単独ファイル（フォルダなし）は検査できない（票はフォルダ単位）。
 except: 情報資産の再設計
 except: _やりとり
+except: 点検_ClaudeCode体制_20261205
