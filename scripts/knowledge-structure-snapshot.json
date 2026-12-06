@@ -22,9 +22,14 @@
       }
     },
     "grow3-frameworks.md": {
-      "metadata_source_hash": "sha256:d7a2d2373146f3e6bb08de3167dbd44a9ce80274bff42efef894a937b4c62063",
+      "metadata_source_hash": "sha256:2ff64a91088d429c7e5195e22179cf6a6004e74ab69e4e7a1c0c2c260c587637",
       "regenerations": [
-        "2026-11-07"
+        "2026-11-07",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06",
+        "2026-12-06"
       ],
       "structure": {
         "domain": [
