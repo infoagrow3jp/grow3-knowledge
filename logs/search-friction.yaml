@@ -47,3 +47,33 @@
   query: "顧客ジャーニーの段階と各段階で起こしたい認知の変化の正本はどれか"
   searched: [INDEX.md, grow3-marketing-os.md, grow3-frameworks.md, grow3-business-model.md]
   result: fallback_used
+- date: 2026-11-03
+  type: multi_domain
+  query: "既存の作品を題材にしたAI生成スライドはどれか（_package/builds のビルド出力と スライド部品庫/研修 の pipeline出力の2系統）"
+  searched: [Dropbox/研修開発/_package/builds, Dropbox/研修開発/_package/work/rc01b_roles/_hikitsugi, Dropbox/スライド部品庫/研修, Dropbox/スライド部品庫/作業用]
+  result: fallback_used
+- date: 2026-11-05
+  type: canonical_not_found
+  query: "関与先Aの研修の過去回のDecision Logはどこか（研修設計の判断記録の参考として）"
+  searched: [grow3-knowledge, Dropbox/研修開発, Dropbox/スライド部品庫, Dropbox/関与先資料/（関与先Aのフォルダ）/（その回のフォルダ）]
+  result: canonical_not_found
+- date: 2026-11-05
+  type: fallback_used
+  query: "関与先Aの研修の過去回の正本スライドはどれか（研修素材フォルダの旧版を参照し、関与先資料フォルダ側にある確定版を正本として特定できなかった）"
+  searched: [Dropbox/研修開発/01_研修素材, Dropbox/研修開発/_package/parts]
+  result: fallback_used
+- date: 2026-11-06
+  type: canonical_not_found
+  query: "アイゼンハワーマトリクス（緊急度×重要度）の定義の正本はどれか（研修の振り返りの接続先として）"
+  searched: [grow3-frameworks.md, grow3-training-design-os.md, grow3-coaching-training-os.md]
+  result: canonical_not_found
+- date: 2026-12-05
+  type: fallback_used
+  query: "drafts/ENVY用_管理者設定_20261205 の依頼ファイルはどこか（リポジトリに drafts が無く、grow3-knowledge_workspace/drafts にあった）"
+  searched: [grow3-knowledge/drafts, Dropbox/grow3-knowledge_workspace/drafts]
+  result: fallback_used
+- date: 2026-12-05
+  type: fallback_used
+  query: "情報資産の地図はどこか（CLAUDE.md の ~/Dropbox/事業資産/00_事業案内・台帳 は無く、Dropbox/00_事業資産/00_事業案内・台帳 にあった）"
+  searched: [Dropbox/事業資産, Dropbox/00_事業資産/00_事業案内・台帳]
+  result: fallback_used
