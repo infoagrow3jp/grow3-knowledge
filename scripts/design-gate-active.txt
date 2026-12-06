@@ -5,7 +5,7 @@
 # extra:  scan配下以外で検査対象に足すフォルダ（絶対パス）。ただし extra: は
 #         このファイルではなく、git管理しない design-gate-local.txt に書く
 #         （--init が自動登録。公開リポジトリに作業フォルダの絶対パスを載せない）
-scan: C:\Users\yksr3\Dropbox\grow3-knowledge_workspace\drafts
+scan: ~\Dropbox\grow3-knowledge_workspace\drafts
 except: ai-usage
 except: keiei-kakushin
 except: lexicon

@@ -63,7 +63,7 @@ WARNする。WARNは独立した品質判定ではなく承認フローの起動
 承認した構造的変更はDECISIONS.mdに記録する。
 
 ## 研修設計からPowerPointを作る依頼（スライド部品庫）
-「この研修設計でPowerPointにして」などの依頼は、`C:\Users\yksr3\Dropbox\スライド部品庫`
+「この研修設計でPowerPointにして」などの依頼は、`~\Dropbox\スライド部品庫`
 の README「通常制作モードと開発・検証モード」を先に読み、通常制作モードで進める
 （検品の範囲、`pipeline.py reviewed`、レビューの係の人数、見せる指摘の数は README に従う）。
 

@@ -228,7 +228,7 @@ H1／H2は `summary.blocked`（第1層所有）とgate_status（統合処理所�
 - **画像入口**：Claude側＝画像対応Read／OpenAI側＝PNGを画像入力として渡すアダプター（CodexのPNG/JPEG画像入力は公式仕様）。
 - **同期方式（確定）**：正本＝`skills/deck-inspection/`。生成先＝Claude Code向け `.claude/skills/deck-inspection/`・Codex向け `.agents/skills/deck-inspection/`。既存同期ワークフローによる**決定的な自動コピー**とし、CIで正本と生成先の乖離を検出する。**生成先の直接編集は禁止。シンボリックリンクは採用しない。** 具体的なスクリプト変更は実装工程へ委譲する（DEFERRED-D2）。
 - **正解ラベル**：読取境界外に配置（リポジトリ非収録・評価側で恒久保持）。本Contractにも詳細を収録しない。
-- **ZIP配置（確定）**：ZIPはリポジトリ外の固定入力ディレクトリへ置く。実配置：`C:\Users\yksr3\Projects\deck-inspection-inputs\office-artifact-validation-v0.1.0.zip`。期待SHA-256：`697b17e340c088287753470303f65f814b767aebde7cd38492e210f01104b0db`。**不一致の場合は展開せず停止し、実測値を報告する。** 展開先は一時領域とし、正本リポジトリを直接上書きしない。
+- **ZIP配置（確定）**：ZIPはリポジトリ外の固定入力ディレクトリへ置く。実配置：`~\Projects\deck-inspection-inputs\office-artifact-validation-v0.1.0.zip`。期待SHA-256：`697b17e340c088287753470303f65f814b767aebde7cd38492e210f01104b0db`。**不一致の場合は展開せず停止し、実測値を報告する。** 展開先は一時領域とし、正本リポジトリを直接上書きしない。
 - **第1層投入工程（順序固定）**：①ZIPを固定入力ディレクトリへ配置しSHA-256照合→②依存関係定義（requirements.txt等）追加→③jsonschema導入→④同梱テスト全群実行→⑤決定点1〜3の現物照合（B4完了条件・E2の裏づけ取得）。V2マッピング表はその後の工程で作成し、E3の証拠を残す。
 
 ## 10. 盲検データの扱いと版系列運用

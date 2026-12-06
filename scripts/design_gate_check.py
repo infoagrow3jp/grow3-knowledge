@@ -82,7 +82,7 @@ def load_config():
                 if not line or line.startswith("#"):
                     continue
                 if line.startswith("scan:"):
-                    scans.append(os.path.abspath(line[5:].strip()))
+                    scans.append(os.path.abspath(os.path.expanduser(line[5:].strip())))
                 elif line.startswith("except:"):
                     excepts.add(line[7:].strip())
                 elif line.startswith("extra:"):
