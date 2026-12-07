@@ -51,6 +51,7 @@ class Run:
         self.failures: list[str] = []
         self.notes: list[str] = []
         self.warnings: list[str] = []         # 失敗ではないが、先に知らせたいこと（メールで送る）
+        self.blocked = False                  # 公開前の確かめで push を止めた
         self.today = args.today or dt.date.today().isoformat()
 
     # ---------- git ----------
@@ -94,7 +95,33 @@ class Run:
         self.git("reset", "-q", "--hard", f"{REMOTE}/{BRANCH}")
         self.failures.append(f"{why}。手元を公開先に合わせ直した（退避: {ref}）。未公開分は次の実行で処理し直す")
 
+    def unpublished_problems(self) -> list[str]:
+        """公開先にまだ無いコミットを全部見て、送ってはいけない変更を挙げる（2026-12-08、案ア）。
+        その回に作ったものだけでなく、前からあって送れていないコミットも見る。
+        送ってよいのは、状態ファイル・日付順ログ・3スキルの本体4ファイルだけ。スキルの説明（frontmatter）は変えない。"""
+        rng = f"{REMOTE}/{BRANCH}..HEAD"
+        rc, out = self.git("-c", "core.quotepath=false", "log", "--format=", "--name-only", "--no-renames", rng)
+        if rc:
+            return [f"未公開のコミットを読めなかった（{out[:120]}）"]
+        paths = sorted({p.strip().strip('"') for p in out.splitlines() if p.strip()})
+        bad = [p for p in paths if not any(publishable(p, {s: []}) for s in check_skill.SKILLS)]
+        for p in paths:
+            if p.endswith("/SKILL.md") and p not in bad:
+                before = self.git("show", f"{REMOTE}/{BRANCH}:{p}")[1]
+                after = self.git("show", f"HEAD:{p}")[1]
+                if frontmatter(before) != frontmatter(after):
+                    bad.append(f"{p}（説明の部分）")
+        return bad
+
     def push(self) -> bool:
+        bad = self.unpublished_problems()
+        if bad:
+            self.blocked = True
+            self.failures.append(
+                "【公開前の確かめで止めた】未公開のコミットに、許された範囲の外の変更がある"
+                f"（{', '.join(bad[:5])}）。公開しない。自動用の複製（~/.ai-vendor-watch/repo）の"
+                f" {REMOTE}/{BRANCH}..HEAD を見て、公開するか捨てるかを決める")
+            return False
         rc, out = self.git("push", "-q", REMOTE, f"HEAD:{BRANCH}")
         if rc:
             self.notes.append(f"push失敗: {out[:200]}")
@@ -125,7 +152,8 @@ class Run:
                     self.notes.append("前回 push できなかったコミットを push した")
                 else:
                     self.local_applied = self.trailer_ids(f"{REMOTE}/{BRANCH}..HEAD")
-                    self.failures.append("手元にだけあるコミットの push に失敗した（反映待ちのまま）")
+                    if not self.blocked:
+                        self.failures.append("手元にだけあるコミットの push に失敗した（反映待ちのまま）")
         published = self.trailer_ids(f"{REMOTE}/{BRANCH}")
         state = collect.load_state()
         changed = 0
@@ -500,7 +528,7 @@ class Run:
         if self.args.fail_push:
             self.failures.append("（試験）push をわざと失敗させた")
             return
-        if self.push():
+        if self.push() or self.blocked:
             return
         # 拒否された場合：最新の公開先を取り直し、その上に載せ直してからもう一度だけ試す
         if self.git("fetch", "-q", REMOTE, BRANCH)[0]:
@@ -606,6 +634,17 @@ def official_domains(skill: str) -> list[str]:
     urls += [u for i in cfg.get("doc_indexes", []) if i["vendor"] == vendor for u in i["urls"]]
     urls += [pg.get("url", "") for pg in (cfg.get("focus_pages") or []) if pg.get("vendor") == vendor]
     return sorted({urlparse(u).hostname for u in urls if u and urlparse(u).hostname})
+
+
+def frontmatter(text: str) -> str:
+    """SKILL.md の先頭の --- で囲んだ部分（name・description など）。無ければ空。"""
+    lines = text.lstrip("\ufeff").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    for i, line in enumerate(lines[1:], 1):
+        if line.strip() == "---":
+            return "\n".join(lines[1:i])
+    return ""
 
 
 def publishable(path: str, applied: dict) -> bool:
