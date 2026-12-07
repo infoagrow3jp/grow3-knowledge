@@ -161,6 +161,7 @@
 - auto モードでは、`allowed-tools` に書いた Bash・PowerShell のコマンドも分類器が止めることがある［D-claude-code-skills］
 - 同梱スクリプトを承認なしで動かすときは、`allowed-tools` の Bash ルールと本文のコマンドを一致させる。公式の例は両方でパスを引用符で囲む（`Bash("${CLAUDE_SKILL_DIR}/scripts/render.sh" *)` と `"${CLAUDE_SKILL_DIR}/scripts/render.sh" <csv-file>`）［A-2026-12-01-9］
 - `context: fork` を付けると、スキルを別のサブエージェントの文脈で実行する［D-claude-code-skills］
+- フォークしたスキルは、`background: false` を付けなくても、VS Code 拡張のチャットパネル・`-p`・Agent SDK では結果を待つ。ほかに、`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` のとき、同じスキルの前の呼び出しが実行中のとき、セッション内の定期タスクがそのスキルを起動したときも待つ［A-2026-12-08-2］
 - 呼び出された本文は会話に残り続け、後のターンで読み直されない。作業全体に効かせたい指示は「編集のたびに〜する」のように書く［D-claude-code-skills］
 - `paths` は、スキルを自動で起動させるファイルのglob（カンマ区切りかYAMLの配列）。基準は作業ディレクトリで、その外のファイルには当たらない。主会話では、同じGit worktree内のサブディレクトリへ `cd` しても、主たる作業ディレクトリが基準のまま［A-2026-11-20-13］
 - 新しいスキルが一覧に出ないときは `/reload-skills` を実行する［A-2026-11-20-13］
@@ -191,7 +192,8 @@
 - 複数語のフィールド名は camelCase（`maxTurns`・`disallowedTools`・`permissionMode`）。未知のフィールドはエラーなしで無視される［D-claude-code-sub-agents］
 - 主なフィールド：`tools`（省くと全ツールを継承）、`disallowedTools`、`model`、`permissionMode`、`maxTurns`、`skills`（本文ごと先に読ませる）、`effort`、`isolation: worktree`［D-claude-code-sub-agents］
 - `model` には `sonnet`・`opus`・`haiku`・`fable`、モデルID、`inherit` が書ける。省くと、呼び出した会話と同じモデルで動く［D-claude-code-sub-agents］
-- `autoCompactWindow` は100000以上の整数で書く。frontmatter では `200k` は200と読まれ、下限未満として無視される〔v2.1.296以降〕。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` も設定したときは、`autoCompactWindow`・モデルの文脈窓・その変数の窓のうち最小のものが使われる〔v2.1.312以降〕［A-2026-11-19-13］
+- `autoCompactWindow` は `200000` のように100000以上の整数で書く〔v2.1.296以降〕。値が無視されたかは、`claude --debug` を実行してデバッグログの `invalid autoCompactWindow` を探して確かめる［A-2026-12-08-3］
+- `CLAUDE_CODE_AUTO_COMPACT_WINDOW` も設定したときは、`autoCompactWindow`・モデルの文脈窓・その変数の窓のうち最小のものが使われる〔v2.1.312以降〕［A-2026-11-19-13］
 - 組み込みの Explore と Plan は、Bash と MCP のツールを使える（Edit・Write・NotebookEdit は除く）。読み取り専用とは扱わない［A-2026-12-03-9］
 - `tools` に Bash を入れたサブエージェントは、Edit・Write がなくても Bash でファイルを変えられる［A-2026-12-03-9］
 - 定義の `mcpServers` は、継承するMCPサーバーに足す指定で、絞る指定ではない。プラグインのサブエージェントでは無視される［A-2026-12-03-9］
