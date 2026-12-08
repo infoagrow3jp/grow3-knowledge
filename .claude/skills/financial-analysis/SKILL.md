@@ -69,8 +69,17 @@ description: >-
   `total_capex_proxy`（保守参考シナリオ専用）として別扱いする。
 - 年間元本返済予定額について、**返済予定表に基づく正式値（scheduled）か、
   当期実績返済額の代用値（actual_proxy）か、手動見積額（manual_estimate）
-  かを区別する**（§18参照）。formal判定はscheduledが入力された場合に
-  限る。
+  か、出所不明（unknown）かを区別する**（§18参照）。formal判定はscheduledが
+  入力された場合に限る。
+  - 返済額の数値はあるが、依頼文・資料に出所（返済予定表に基づく値か、
+    当期の実績か等）が書かれていない場合は、**実績値とも予定値とも決めつけず、
+    出所不明（unknown）として扱う**（2026-12-09）。項目名や、C/F欄に
+    載っていること、B/Sの借入金の純減と一致することから出所を推し量らない。
+    出所が分かるまでは正式判定せず、返済予定表の提示を求める。
+  - 数値そのものが無い場合は欠落（missing）であり、unknownとは別に扱う。
+    unknownに入れるのは、依頼・資料に返済額として示された数値に限る。
+    B/Sの借入金の増減などから自分で逆算した値はunknownにも入れず、
+    示された数値が無ければmissingとする。
 
 **例外（単位のみ即時停止・2026-07-12追加）**：上記チェック項目のうち
 「単位（円／千円／百万円）」が資料に明記されていない場合は、他の項目と
@@ -98,6 +107,10 @@ financial_calc.pyの各関数（`analyze_period()`・`calc_cf_self_sufficiency()
   （その項目を渡さない、またはNoneを渡す）。
 - **数値としての`0`は有効な入力値**として渡す（欠落と混同して省略しない。
   例：仕入債務の増減が実際にゼロだった期でも`0.0`を明示的に渡す）。
+- **年間元本返済予定額の出所は、Step0で確かめた区分を明示して渡す**
+  （渡し方の引数名は`financial_calc.py`のシグネチャで確認する）。関数の
+  既定値に頼らない。`analyze_period()`は出所の指定が無いと出所不明
+  （unknown）として扱う（2026-12-09以前は指定なしでscheduled扱いだった）。
 
 ### Step 2：financial_calc.pyの実行
 
@@ -117,7 +130,9 @@ Shell等でPythonを実行し、`financial_calc`をimportして該当関数を�
   算定した場合。旧称`actual`は廃止済み）
 - `judgment_status`（`formal` / `screening_only`。CF自走性を算定した場合）
 - `repayment_source`（`scheduled` / `actual_proxy` / `manual_estimate` /
-  `missing`。CF自走性を算定した場合。formalなのは`scheduled`のみ）
+  `unknown` / `missing`。CF自走性を算定した場合。formalなのは`scheduled`のみ）
+  （簡易層では CF自走性を算定しないので、`capex_source`・`repayment_source`
+  は None で返る。これは欠落ではない。2026-12-09）
 - 警告および警告コード（`warning` ／ `warning_code`。該当する場合。
   無ければNoneであることを確認）
 - `total_capex_proxy`を渡した場合は`conservative_scenario`（保守参考
@@ -137,20 +152,22 @@ Shell等でPythonを実行し、`financial_calc`をimportして該当関数を�
   表示しない**（`judgment`はNoneのまま表示し、「標準」「余裕」等の区分語を
   割り当てない）。原因は`ocf_source=simplified`（営業CFの層が簡易層しか
   無い）と、`repayment_source`が`scheduled`以外（`actual_proxy` /
-  `manual_estimate` / `missing`。年間返済元金の由来が正式でない）の
-  2系統があり、`warning_code`でどちらかを判別できる。代わりに次の5点
-  のみを表示する：
+  `manual_estimate` / `unknown` / `missing`。年間返済元金の由来が正式でない、
+  または出所が分からない）の2系統があり、`warning_code`でどちらかを判別
+  できる。代わりに次の5点のみを表示する：
   1. **参考計算値**：算出できた範囲の値（例：簡易営業CFそのもの、
      または`cf_self_sufficiency`が算出済みならその参考比率）。
   2. **参考値である理由の種別の明示**：簡易営業CFに基づくスクリーニング値
      （速報・一次スクリーニング専用であり運転資本変動を反映していない旨）
-     か、年間返済元金の由来が実績代用値・手動見積・欠落であり今後12か月の
-     予定を保証しない旨かを明示する。
+     か、年間返済元金の由来が実績代用値・手動見積・出所不明・欠落であり
+     今後12か月の予定を保証しない旨かを明示する（出所不明のときは、実績値
+     と決めつけていないことが読み手に分かるように書く）。
   3. **正式判定を行っていない理由**（`warning`の理由文をそのまま表示）。
   4. **警告コードおよび警告内容**（`warning_code`が
      `SIMPLIFIED_OCF_NOT_ELIGIBLE_FOR_FORMAL_JUDGMENT` /
      `ANNUAL_PRINCIPAL_REPAYMENT_ACTUAL_PROXY_USED` /
      `ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED` /
+     `ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN` /
      `ANNUAL_PRINCIPAL_REPAYMENT_MISSING`のいずれであっても、その値を
      明記する）。
   5. **正式判定に追加で必要となる資料**（2期分のB/SまたはCF計算書、または
@@ -198,6 +215,8 @@ Shell等でPythonを実行し、`financial_calc`をimportして該当関数を�
 - `judgment_status=screening_only`の結果に正式な区分語を割り当てて
   表示すること。
 - 欠落した入力を`0`で埋めること、または`0`の入力を欠落として省略すること。
+- 年間元本返済額の出所が示されていないのに、実績値（actual_proxy）や
+  返済予定表の値（scheduled）と決めつけて渡すこと（出所不明＝unknownとする）。
 - BAST値を保存・キャッシュして次回以降に再利用すること、または取得不能時
   に記憶・推測で埋めること。
 - 出力メタデータ（`ocf_source`等）が欠落した状態でレポートを作成すること。

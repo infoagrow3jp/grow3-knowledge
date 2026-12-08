@@ -33,6 +33,11 @@ docs/financial-analysis_指標定義書_v0.2.md の全指標を実装する。
   分離する（2026-07-12再訂正）。CF自走性のformal判定はscheduledが
   入力された場合に限り、actual_proxy・manual_estimateはscreening_only
   （由来別の警告コード付き）として扱う。
+  2026-12-09追加：返済額の数値はあるが出所（返済予定表か当期の実績か等）が
+  示されていない場合は、実績値と決めつけず出所不明（unknown）として
+  screening_only（警告コード
+  `ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN`）とする。analyze_period() は
+  出所の指定が無いとき scheduled とみなさず、unknown として扱う。
 - 本モジュールは tests/build_financial_fixture.py・
   tests/build_boundary_fixtures.py（期待値の生成に使ったスクリプト）
   から独立して実装している。両者が同じ誤りを共有しないようにするため、
@@ -252,11 +257,24 @@ WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED = (
     "ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED"
 )
 
+#: 2026-12-09追加：年間元本返済額の数値はあるが、その出所（返済予定表に
+#: 基づく値か、当期の実績返済額か等）が示されていない場合の警告コード。
+#: 実績値（actual_proxy）とも、数値の欠落（missing）とも区別する。
+#: 出所が確かめられるまでは、judgment_status="formal"を返さない
+#: （screening_onlyに固定する）。
+WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN = (
+    "ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN"
+)
+
+#: analyze_period() の annual_principal_repayment_source に指定できる値。
+#: None（指定なし）は "unknown" として扱う（scheduled とみなさない）。
+REPAYMENT_SOURCES_FOR_ANALYZE_PERIOD = ("scheduled", "actual_proxy", "manual_estimate", "unknown")
+
 
 @dataclass
 class AnnualPrincipalRepaymentResult:
     value: Optional[float]
-    source: str  # scheduled | actual_proxy | manual_estimate | missing
+    source: str  # scheduled | actual_proxy | manual_estimate | unknown | missing
     eligible_for_formal: bool
     warning: Optional[str]
     warning_code: Optional[str]
@@ -268,6 +286,7 @@ def resolve_annual_principal_repayment(
     scheduled: Optional[float] = None,
     actual_proxy: Optional[float] = None,
     manual_estimate: Optional[float] = None,
+    source_unknown: Optional[float] = None,
 ) -> AnnualPrincipalRepaymentResult:
     """
     2026-07-12再訂正：年間元本返済予定額（CF自走性の分母）は、由来を
@@ -282,10 +301,13 @@ def resolve_annual_principal_repayment(
       WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_ACTUAL_PROXY_USED
     - manual_estimate：screening_only、
       WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED
+    - unknown（2026-12-09追加。数値はあるが出所が示されていない。
+      引数名は source_unknown）：screening_only、
+      WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN
     - missing（いずれも未指定）：screening_only、
       WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MISSING
 
-    3つの由来を同時に指定することは呼び出し側の設計ミスであるため、
+    複数の由来を同時に指定することは呼び出し側の設計ミスであるため、
     複数指定はValueErrorとする（由来の混在・優先順位のあいまいさを
     暗黙に許さない）。
     """
@@ -294,12 +316,13 @@ def resolve_annual_principal_repayment(
             ("scheduled", scheduled),
             ("actual_proxy", actual_proxy),
             ("manual_estimate", manual_estimate),
+            ("unknown", source_unknown),
         )
         if val is not None
     ]
     if len(provided) > 1:
         raise ValueError(
-            "年間元本返済予定額は scheduled／actual_proxy／manual_estimate の"
+            "年間元本返済予定額は scheduled／actual_proxy／manual_estimate／unknown の"
             f"いずれか1つのみを指定すること（由来の混在は禁止・指定された由来: {provided}）"
         )
 
@@ -328,6 +351,17 @@ def resolve_annual_principal_repayment(
             ),
             warning_code=WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED,
             calculation_trace=f"年間元本返済予定額（手動見積額） = {manual_estimate}",
+        )
+    if source_unknown is not None:
+        return AnnualPrincipalRepaymentResult(
+            value=source_unknown, source="unknown", eligible_for_formal=False,
+            warning=(
+                "年間元本返済額の数値はありますが、返済予定表に基づく値か、当期の実績返済額か等の"
+                "出所が示されていないため、CF自走性を正式判定できません（参考値として表示）。"
+                "正式判定には返済予定表（今後12か月の元本返済予定額）が必要です。"
+            ),
+            warning_code=WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN,
+            calculation_trace=f"年間元本返済予定額（出所不明の値） = {source_unknown}",
         )
     return AnnualPrincipalRepaymentResult(
         value=None, source="missing", eligible_for_formal=False,
@@ -366,7 +400,7 @@ class CFSelfSufficiencyResult:
     judgment: Optional[str]  # 正式判定区分（zoneと同値）。screening_only時はNone
     judgment_status: str  # "formal" | "screening_only"
     judgment_blocked: bool
-    repayment_source: Optional[str]  # scheduled | actual_proxy | manual_estimate | missing
+    repayment_source: Optional[str]  # scheduled | actual_proxy | manual_estimate | unknown | missing
     warning: Optional[str]
     warning_code: Optional[str]
     calculation_trace: str
@@ -378,6 +412,7 @@ def calc_cf_self_sufficiency(
     annual_principal_repayment_scheduled: Optional[float] = None,
     annual_principal_repayment_actual_proxy: Optional[float] = None,
     annual_principal_repayment_manual_estimate: Optional[float] = None,
+    annual_principal_repayment_source_unknown: Optional[float] = None,
     actual_operating_cf: Optional[float] = None,
     net_income: Optional[float] = None,
     depreciation_total: Optional[float] = None,
@@ -397,6 +432,10 @@ def calc_cf_self_sufficiency(
       （実績代用値）・`annual_principal_repayment_manual_estimate`
       （手動見積額）に分離した（旧`annual_principal_repayment_next12m`は
       廃止）。formal判定はscheduledが入力された場合に限る。
+    - 2026-12-09追加：返済額の数値はあるが出所が示されていない場合は
+      `annual_principal_repayment_source_unknown`に渡す（repayment_source=
+      unknown・screening_only・ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN）。
+      実績と決めつけて`annual_principal_repayment_actual_proxy`に渡さない。
     - 維持投資の実額は、維持・更新投資として確認済みの場合のみ
       `capex_maintenance_actual`に渡す（capex_source=maintenance_actual）。
     - `total_capex_proxy`（成長投資混在の疑いがある総capex等）を渡した
@@ -429,6 +468,7 @@ def calc_cf_self_sufficiency(
         scheduled=annual_principal_repayment_scheduled,
         actual_proxy=annual_principal_repayment_actual_proxy,
         manual_estimate=annual_principal_repayment_manual_estimate,
+        source_unknown=annual_principal_repayment_source_unknown,
     )
 
     conservative_scenario = None
@@ -451,7 +491,7 @@ def calc_cf_self_sufficiency(
 
     if repay.value is None:
         # 営業CFの層は解決できているが、CF自走性の分母（年間返済元金）が
-        # いずれの由来（scheduled/actual_proxy/manual_estimate）でも
+        # いずれの由来（scheduled/actual_proxy/manual_estimate/unknown）でも
         # 指定されていないため比率そのものが定義できない（ゼロと欠落は区別する。
         # 明示的な0.0が渡された場合はこの分岐に入らず、通常どおり算式を評価する）。
         trace = (
@@ -493,7 +533,7 @@ def calc_cf_self_sufficiency(
             conservative_scenario=conservative_scenario,
         )
 
-    # actual_proxy・manual_estimate：比率（参考計算値）は返すが、
+    # actual_proxy・manual_estimate・unknown：比率（参考計算値）は返すが、
     # 正式な判定区分（zone・judgment）は表示しない（screening_only）。
     return CFSelfSufficiencyResult(
         fcf=fcf, ocf_source=ocf.ocf_source, capex_source=maint.capex_source,
@@ -721,7 +761,9 @@ def calc_roe(net_income: float, equity_end: float, equity_begin: float) -> Optio
 
 def analyze_period(pl: dict, cf: dict, opening_bs: dict, ending_bs: dict,
                     surplus_cash_safety_months: float = 3.0,
-                    cash_buffer_for_reconfigured_debt: float = 0.0) -> dict:
+                    cash_buffer_for_reconfigured_debt: float = 0.0,
+                    *,
+                    annual_principal_repayment_source: Optional[str] = None) -> dict:
     """
     1期分の完全なP/L・B/S・CFデータから、v0.2の全指標を算出して
     indicatorsキーの辞書として返す。営業CFはCF計算書が無い前提
@@ -729,12 +771,35 @@ def analyze_period(pl: dict, cf: dict, opening_bs: dict, ending_bs: dict,
     （2026-07-12再訂正：capex_source=maintenance_actual。cf['capex']は
     維持・更新投資として確認済みであることが前提。本関数を成長投資が
     混在する疑いのある実データに適用する場合は、cf['capex']へ渡す前に
-    呼び出し側で維持投資分のみへ切り分けること）。年間元本返済予定額は
-    cf['debt_repayment']を返済予定表に基づく正式値（scheduled）として
-    扱う。CF計算書がある場合や、返済額が実績代用値・手動見積である場合は
-    calc_cf_self_sufficiency() を個別に呼び直すこと（本関数は
-    「CF計算書なし・返済予定額はscheduled」の標準ケース専用）。
+    呼び出し側で維持投資分のみへ切り分けること）。
+
+    年間元本返済予定額は cf['debt_repayment'] の値を使い、その出所を
+    `annual_principal_repayment_source`（scheduled｜actual_proxy｜
+    manual_estimate｜unknown）で受け取る（2026-12-09変更）。
+    - 指定が無い（None）ときは、scheduled とみなさず unknown（出所不明）
+      として扱う。CF自走性は参考計算値のみで screening_only・
+      ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN になる。
+    - 返済予定表に基づく値であることが資料で確かめられたときに限り
+      "scheduled" を明示する（このときだけ formal 判定になる）。
+    - 上記以外の文字列は ValueError とする。
+    （2026-12-09以前は、指定なしで常に scheduled として扱っていた。）
+    CF計算書がある場合は calc_cf_self_sufficiency() を個別に呼び直すこと
+    （本関数は「CF計算書なし」の標準ケース専用）。
     """
+    source = annual_principal_repayment_source if annual_principal_repayment_source is not None else "unknown"
+    if source not in REPAYMENT_SOURCES_FOR_ANALYZE_PERIOD:
+        raise ValueError(
+            "annual_principal_repayment_source は "
+            f"{'／'.join(REPAYMENT_SOURCES_FOR_ANALYZE_PERIOD)} のいずれか（または None＝unknown）を"
+            f"指定すること（指定された値: {annual_principal_repayment_source!r}）"
+        )
+    repayment_kwarg = {
+        "scheduled": "annual_principal_repayment_scheduled",
+        "actual_proxy": "annual_principal_repayment_actual_proxy",
+        "manual_estimate": "annual_principal_repayment_manual_estimate",
+        "unknown": "annual_principal_repayment_source_unknown",
+    }[source]
+
     result = {}
     fc = pl["fixed_costs"]
 
@@ -754,7 +819,7 @@ def analyze_period(pl: dict, cf: dict, opening_bs: dict, ending_bs: dict,
         "本fixtureでは実態修正・事業外資金流出なし（調整なしの計算値のみ）",
     )
     cf_result = calc_cf_self_sufficiency(
-        annual_principal_repayment_scheduled=cf["debt_repayment"],
+        **{repayment_kwarg: cf["debt_repayment"]},
         net_income=pl["net_income"], depreciation_total=pl["depreciation_total"],
         delta_ar=cf["delta_ar"], delta_inv=cf["delta_inv"], delta_ap=cf["delta_ap"],
         capex_maintenance_actual=cf["capex"],

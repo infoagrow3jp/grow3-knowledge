@@ -9,6 +9,8 @@ financial_calc.pyの直接実行結果（＝tests/test_financial_calc.pyが検�
 
 ケース①：本体fixture第2期（推計営業CFを使用するケース）
 ケース②：簡易営業CFのみで judgment_status=screening_only となるケース
+ケース③：本体fixture第2期で、返済額の出所が示されていないケース
+（repayment_source=unknown・screening_only。2026-12-09追加）
 
 使い方：python tests/smoke_test_financial_analysis_skill.py
 """
@@ -60,10 +62,14 @@ def run_case_1_estimated_ocf_period2():
     )
 
     # Step1（入力整形）は不要（fixtureが既にanalyze_period()の入力形状）。
+    # 本ケースは、返済額が返済予定表に基づく値（scheduled）であると依頼で
+    # 示された場面を想定する（Step0で確かめた出所を明示して渡す。2026-12-09
+    # 以降、指定が無いと unknown になる）。
     # Step2：financial_calc.pyの実行
     actual = fc.analyze_period(
         pl=period2["pl"], cf=period2["cf"],
         opening_bs=period2["opening_bs"], ending_bs=period2["ending_bs"],
+        annual_principal_repayment_source="scheduled",
     )
 
     # Step3：出力メタデータの検証（スキルSKILL.md Step3・6項目）
@@ -184,6 +190,62 @@ def run_case_2_simplified_only_screening():
     return result, report_lines
 
 
+ZONE_WORDS_CF_SELF_SUFFICIENCY = [
+    "要改善（自走していない", "ぎりぎり（自走はしている", "標準（銀行の融資目安圏）", "余裕（銀行評価良好圏）",
+]
+
+
+def run_case_3_repayment_source_unknown():
+    """
+    ケース③（2026-12-09追加）：本体fixture第2期で、返済額の数値はあるが
+    出所（返済予定表か当期の実績か）が示されていない場面。
+
+    Step0：返済額の出所が書かれていない → 実績値と決めつけず、出所不明
+    （unknown）として扱う。Step2 では出所を指定しない（＝unknown）。
+    """
+    data = load_json("financial_analysis_case_manufacturing_3fy.json")
+    period2 = data["periods"][1]
+    assert period2["cf"].get("debt_repayment") is not None, "本ケースは返済額の数値がある前提"
+
+    actual = fc.analyze_period(
+        pl=period2["pl"], cf=period2["cf"],
+        opening_bs=period2["opening_bs"], ending_bs=period2["ending_bs"],
+    )
+
+    # Step3：メタデータ
+    assert actual["cf_self_sufficiency_repayment_source"] == "unknown"
+    assert actual["cf_self_sufficiency_judgment_status"] == "screening_only"
+    assert actual["cf_self_sufficiency_judgment"] is None
+    assert actual["cf_self_sufficiency_zone"] is None
+    assert actual["cf_self_sufficiency_warning_code"] == fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN
+    assert actual["cf_self_sufficiency_calculation_trace"]
+    assert actual["cf_self_sufficiency"] is not None, "参考計算値は算出されるはず"
+
+    # Step4：screening_only 時の5点構成
+    warning = actual["cf_self_sufficiency_warning"]
+    report_lines = {
+        "1_参考計算値": f"CF自走性（参考値） = {actual['cf_self_sufficiency']:.4f}倍",
+        "2_参考値である理由の種別": (
+            "年間返済元金の出所（返済予定表か当期の実績か）が示されておらず、"
+            "今後12か月の予定を保証しないため参考値"
+        ),
+        "3_正式判定を行っていない理由": warning,
+        "4_警告コードおよび警告内容": f"{actual['cf_self_sufficiency_warning_code']}：{warning}",
+        "5_正式判定に追加で必要な資料": "返済予定表（今後12か月の元本返済予定額）",
+    }
+    assert "返済予定表" in warning, "警告文から追加で必要な資料（返済予定表）が読み取れない"
+    full_report_text = "／".join(report_lines.values())
+    for forbidden_zone_word in ZONE_WORDS_CF_SELF_SUFFICIENCY:
+        assert forbidden_zone_word not in full_report_text, (
+            f"screening_only表示に正式区分語が混入している: {forbidden_zone_word}"
+        )
+
+    # 参考計算値は scheduled 指定時（fixture期待値）と同じ
+    expected = period2["indicators"]
+    assert abs(actual["cf_self_sufficiency"] - expected["cf_self_sufficiency"]) < 1e-9
+    return actual, report_lines
+
+
 def main():
     print("=== ケース①：本体fixture第2期（推計営業CF使用） ===")
     actual1 = run_case_1_estimated_ocf_period2()
@@ -205,7 +267,19 @@ def main():
     print("→ スキル経由の結果が直接実行（fixture期待値）と全件一致：OK")
     print()
 
-    print("2ケースとも成功。")
+    print("=== ケース③：本体fixture第2期・返済額の出所不明（unknown） ===")
+    actual3, report_lines3 = run_case_3_repayment_source_unknown()
+    print(f"repayment_source={actual3['cf_self_sufficiency_repayment_source']} / "
+          f"judgment_status={actual3['cf_self_sufficiency_judgment_status']} / "
+          f"judgment={actual3['cf_self_sufficiency_judgment']} / "
+          f"warning_code={actual3['cf_self_sufficiency_warning_code']}")
+    print("レポート表示文（Step4・screening_only時の5点構成）：")
+    for label, text in report_lines3.items():
+        print(f"  {label}：{text}")
+    print("→ 正式な判定区分（zone）は表示されていないことを確認済み")
+    print()
+
+    print("3ケースとも成功。")
 
 
 if __name__ == "__main__":

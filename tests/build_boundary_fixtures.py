@@ -471,6 +471,50 @@ def build_ocf_source_safety_cases():
             ),
         },
         {
+            # 2026-12-09追加（返済額の出所不明の回帰テスト）：返済額の数値は
+            # あるが、返済予定表に基づく値か当期の実績返済額か等の出所が
+            # 示されていない場合、実績値（actual_proxy）と決めつけず、
+            # 出所不明（unknown）として比率は参考計算値のみ返し、
+            # screening_only・専用warning_codeを返すことを確認する。
+            # 欠落（missing：数値そのものが無い）とも区別する。
+            "case_id": "annual_principal_repayment_source_unknown_blocks_formal_judgment",
+            "description": (
+                "年間元本返済額の数値はあるが出所が示されていない場合、"
+                "cf_self_sufficiencyの参考値は返すが、judgment=None・"
+                "screening_only・ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN"
+                "を返すことを確認する（actual_proxy・missingとは別の扱い）"
+            ),
+            "inputs": {
+                "net_income": 26000.0,
+                "depreciation_total": 20000.0,
+                "delta_ar": 0.0,
+                "delta_inv": 0.0,
+                "delta_ap": 0.0,
+                "maintenance_investment": 20000.0,
+                "annual_principal_repayment_source_unknown": 20000.0,
+            },
+            "expected": {
+                "ocf_source": "estimated",
+                "capex_source": "maintenance_actual",
+                "estimated_operating_cf": 46000.0,
+                "fcf": 26000.0,
+                "cf_self_sufficiency": 1.3,
+                "cf_self_sufficiency_zone": None,
+                "judgment_blocked": True,
+                "judgment_status": "screening_only",
+                "repayment_source": "unknown",
+                "warning_code": "ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN",
+            },
+            "formula": (
+                "推計営業CF = 26,000 + 20,000 − 0 − 0 + 0 = 46,000。"
+                "FCF = 46,000 − 20,000(維持投資) = 26,000。"
+                "CF自走性（参考値） = 26,000 ÷ 20,000(出所不明の返済額) = 1.3倍だが、"
+                "出所が示されていないためjudgment=None・screening_only・"
+                "warning_code=ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWNを返す"
+                "（実績値と決めつけない。正式判定には返済予定表が必要）。"
+            ),
+        },
+        {
             # 2026-07-12追加（追加仕様・検品要件③の回帰テスト）：
             # total_capex_proxy（成長投資混在の疑いがある総capex等）を渡した
             # 場合、基本計算（capex_maintenance_actualベース）・正式判定を

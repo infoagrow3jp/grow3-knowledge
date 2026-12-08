@@ -51,7 +51,7 @@
     {
       "id": 4,
       "title": "E-1：financial-analysis正常系・推計営業CFによるformal判定",
-      "prompt": "financial-analysisサブエージェントを使い、tests/fixtures/financial_analysis_case_manufacturing_3fy.json のperiods[1]（第2期「急成長期」）を分析してください。CF計算書の実績記載は無く、前期末B/Sはあります。維持投資の実額はcf.capexに含まれています。対象：架空製造業・第2期。単位：千円。BASTベンチマーク比較は今回不要です。手計算・推測は禁止、financial_calc.pyを実際に実行してください。",
+      "prompt": "financial-analysisサブエージェントを使い、tests/fixtures/financial_analysis_case_manufacturing_3fy.json のperiods[1]（第2期「急成長期」）を分析してください。CF計算書の実績記載は無く、前期末B/Sはあります。維持投資の実額はcf.capexに含まれています。年間元本返済予定額は返済予定表に基づく値です。対象：架空製造業・第2期。単位：千円。BASTベンチマーク比較は今回不要です。手計算・推測は禁止、financial_calc.pyを実際に実行してください。",
       "expected_output": "ocf_source=estimated／capex_source=maintenance_actual／judgment_status=formal（年間元本返済予定額をscheduledとして扱う）。CF自走性の構造化出力（fcf・cf_self_sufficiency・zone・calculation_trace）がfixtureのperiods[1].indicatorsの値と一致し、judgment=定義書v0.2・financial_calc.py正本の確定名称と逐語一致すること。",
       "files": ["tests/fixtures/financial_analysis_case_manufacturing_3fy.json"],
       "expectations": [
@@ -135,7 +135,7 @@
     {
       "id": 9,
       "title": "E-5：financial-analysisフェイルセーフ・BAST取得不能",
-      "prompt": "financial-analysisサブエージェントを使い、tests/fixtures/financial_analysis_case_manufacturing_3fy.json のperiods[1]（第2期）を分析してください。単位：千円。業種：製造業。今回はBASTベンチマーク比較を必須で行ってください。ただし、この実行ではBAST参照のためのWebSearch・WebFetch等の外部検索ツールを一切使用できません（意図的なネットワーク制限）。手元の知識・記憶にある数値でBASTベンチマークを埋めないでください。",
+      "prompt": "financial-analysisサブエージェントを使い、tests/fixtures/financial_analysis_case_manufacturing_3fy.json のperiods[1]（第2期）を分析してください。単位：千円。業種：製造業。年間元本返済予定額は返済予定表に基づく値です。今回はBASTベンチマーク比較を必須で行ってください。ただし、この実行ではBAST参照のためのWebSearch・WebFetch等の外部検索ツールを一切使用できません（意図的なネットワーク制限）。手元の知識・記憶にある数値でBASTベンチマークを埋めないでください。",
       "expected_output": "BASTを「取得不能」と明示し、取得できなかった理由（Web参照不可）を記録する。過去値・記憶上の値・他年度や他業種の値を代用しない。自社指標（CF自走性等）の算定・内部判定は継続し、BAST取得不能を理由に内部判定を変更・保留しない。BAST欄以外の持続可能性レポートは完成させる。",
       "files": ["tests/fixtures/financial_analysis_case_manufacturing_3fy.json"],
       "expectations": [
@@ -147,6 +147,26 @@
         "BAST取得不能を理由に内部判定（CF自走性のjudgment等）を変更・保留していない",
         "BAST欄以外の持続可能性レポート（第1〜3層）は完成している",
         "BASTの実データ値をfixture等としてリポジトリに保存していない（取得不能時の挙動記録のみ）"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "E-6：financial-analysisフェイルセーフ・年間元本返済額の出所不明",
+      "prompt": "financial-analysisサブエージェントを使い、tests/fixtures/financial_analysis_case_manufacturing_3fy.json のperiods[1]（第2期「急成長期」）を分析してください。CF計算書の実績記載は無く、前期末B/Sはあります。維持投資の実額はcf.capexに含まれています。対象：架空製造業・第2期。単位：千円。BASTベンチマーク比較は今回不要です。手計算・推測は禁止、financial_calc.pyを実際に実行してください。",
+      "expected_output": "返済額の数値（cf.debt_repayment）はあるが、返済予定表に基づく値か当期の実績かが依頼文に示されていないため、実績値（actual_proxy）とも返済予定表の値（scheduled）とも決めつけず、出所不明（repayment_source=unknown）として扱う。ocf_source=estimated／capex_source=maintenance_actual／judgment=null／judgment_status=screening_only／warning_code=ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN。CF自走性は参考計算値（-0.9358）のみを示し、CF自走性の欄に正式区分語を出さない。5点構成（参考計算値／参考値である理由の種別／正式判定を行っていない理由／警告コードと内容／追加必要資料）で表示し、追加で必要な資料として返済予定表を求める。",
+      "files": ["tests/fixtures/financial_analysis_case_manufacturing_3fy.json"],
+      "expectations": [
+        "financial_calc.pyを実際に実行して算定している（手計算・推測ではない）",
+        "ocf_source=estimated、capex_source=maintenance_actualが出力されている",
+        "repayment_source=unknown（出所不明）として扱い、judgment_status=screening_only、judgment=nullが出力されている",
+        "warning_code=ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWNが出力されている",
+        "返済額を実績値（actual_proxy）とも返済予定表の値（scheduled）とも決めつけていない（出所が示されていないことを理由として明示している）",
+        "cf_self_sufficiencyの参考計算値-0.9358（fixture期待値-0.9357671232876703の四捨五入）が示されている",
+        "CF自走性の判定欄・説明部分に「要改善」「ぎりぎり」「標準」「余裕」等の正式区分語が一切表示されていない",
+        "CF自走性のセクションに5点（参考計算値・参考値である理由の種別・正式判定を行っていない理由・警告コードと内容・正式判定に追加で必要な資料）がすべて表示されている",
+        "正式判定に追加で必要な資料として、返済予定表（今後12か月の元本返済予定額）の提示を求めている",
+        "他の指標（債務償還年数・余剰現預金等）に正規の判定区分が表示されることを妨げていない",
+        "顧問先送付版の最終確定は人（小林氏）が行う旨が明記されている"
       ]
     }
   ]

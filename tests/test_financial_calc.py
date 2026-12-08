@@ -39,11 +39,16 @@ class TestMainCaseThreePeriods(unittest.TestCase):
         cls.data = load_json("financial_analysis_case_manufacturing_3fy.json")
 
     def test_all_periods_match_expected_indicators(self):
+        # fixtureの期待値（cf_self_sufficiency_zone等）は、返済額
+        # cf["debt_repayment"]を返済予定表に基づく値（scheduled）とした場合の値。
+        # 2026-12-09以降、analyze_period()は出所の指定が無いと unknown として
+        # 扱うため、ここでは出所を明示して渡す（fixtureのデータには出所を書かない）。
         for period in self.data["periods"]:
             with self.subTest(period=period["name"]):
                 actual = fc.analyze_period(
                     pl=period["pl"], cf=period["cf"],
                     opening_bs=period["opening_bs"], ending_bs=period["ending_bs"],
+                    annual_principal_repayment_source="scheduled",
                 )
                 expected = period["indicators"]
                 for key, expected_value in expected.items():
@@ -58,6 +63,67 @@ class TestMainCaseThreePeriods(unittest.TestCase):
                             actual_value, expected_value,
                             msg=f"{period['name']} / {key}: expected={expected_value!r} actual={actual_value!r}",
                         )
+                self.assertEqual(actual["cf_self_sufficiency_repayment_source"], "scheduled")
+                self.assertEqual(actual["cf_self_sufficiency_judgment_status"], "formal")
+
+    def test_repayment_source_not_given_is_treated_as_unknown(self):
+        """2026-12-09追加：出所の指定が無いとき、scheduledと決めつけず unknown として扱う。
+
+        数値（参考計算値）は scheduled 指定時と同じだが、正式な区分は出さない。
+        """
+        period = self.data["periods"][1]
+        expected = period["indicators"]
+        actual = fc.analyze_period(
+            pl=period["pl"], cf=period["cf"],
+            opening_bs=period["opening_bs"], ending_bs=period["ending_bs"],
+        )
+        self.assertEqual(actual["cf_self_sufficiency_repayment_source"], "unknown")
+        self.assertEqual(actual["cf_self_sufficiency_judgment_status"], "screening_only")
+        self.assertIsNone(actual["cf_self_sufficiency_zone"])
+        self.assertIsNone(actual["cf_self_sufficiency_judgment"])
+        self.assertEqual(
+            actual["cf_self_sufficiency_warning_code"],
+            fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN,
+        )
+        self.assertIn("返済予定表", actual["cf_self_sufficiency_warning"])
+        self.assertAlmostEqual(actual["cf_self_sufficiency"], expected["cf_self_sufficiency"], places=6)
+        self.assertAlmostEqual(actual["fcf"], expected["fcf"], places=6)
+        # 実績値（actual_proxy）と決めつけていない
+        self.assertNotEqual(actual["cf_self_sufficiency_repayment_source"], "actual_proxy")
+
+    def test_repayment_source_explicit_unknown_equals_default(self):
+        period = self.data["periods"][1]
+        kwargs = dict(pl=period["pl"], cf=period["cf"],
+                      opening_bs=period["opening_bs"], ending_bs=period["ending_bs"])
+        self.assertEqual(
+            fc.analyze_period(**kwargs),
+            fc.analyze_period(**kwargs, annual_principal_repayment_source="unknown"),
+        )
+
+    def test_repayment_source_actual_proxy_via_analyze_period(self):
+        period = self.data["periods"][1]
+        actual = fc.analyze_period(
+            pl=period["pl"], cf=period["cf"],
+            opening_bs=period["opening_bs"], ending_bs=period["ending_bs"],
+            annual_principal_repayment_source="actual_proxy",
+        )
+        self.assertEqual(actual["cf_self_sufficiency_repayment_source"], "actual_proxy")
+        self.assertEqual(actual["cf_self_sufficiency_judgment_status"], "screening_only")
+        self.assertEqual(
+            actual["cf_self_sufficiency_warning_code"],
+            fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_ACTUAL_PROXY_USED,
+        )
+
+    def test_invalid_repayment_source_raises(self):
+        period = self.data["periods"][1]
+        for bad in ("missing", "actual", "Scheduled", ""):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    fc.analyze_period(
+                        pl=period["pl"], cf=period["cf"],
+                        opening_bs=period["opening_bs"], ending_bs=period["ending_bs"],
+                        annual_principal_repayment_source=bad,
+                    )
 
 
 class TestBoundaryCases(unittest.TestCase):
@@ -362,12 +428,54 @@ class TestOcfSourceSafetyCases(unittest.TestCase):
         self.assertEqual(result.warning_code, fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MANUAL_ESTIMATE_USED)
         self.assertIsNotNone(result.warning)
 
+    def test_source_unknown_repayment_blocks_formal_judgment_but_returns_reference_ratio(self):
+        """2026-12-09追加：返済額の数値はあるが出所が示されていない（unknown）場合。
+
+        actual_proxy（実績と分かっている代用値）とも missing（数値が無い）とも
+        区別し、参考計算値は返すが formal にしない。
+        """
+        case = self.cases["annual_principal_repayment_source_unknown_blocks_formal_judgment"]
+        inputs = case["inputs"]
+        expected = case["expected"]
+        result = fc.calc_cf_self_sufficiency(
+            annual_principal_repayment_source_unknown=inputs["annual_principal_repayment_source_unknown"],
+            net_income=inputs["net_income"],
+            depreciation_total=inputs["depreciation_total"],
+            delta_ar=inputs["delta_ar"],
+            delta_inv=inputs["delta_inv"],
+            delta_ap=inputs["delta_ap"],
+            capex_maintenance_actual=inputs["maintenance_investment"],
+        )
+        self.assertEqual(result.ocf_source, expected["ocf_source"])
+        self.assertEqual(result.capex_source, expected["capex_source"])
+        self.assertAlmostEqual(result.fcf, expected["fcf"], places=6)
+        self.assertAlmostEqual(result.cf_self_sufficiency, expected["cf_self_sufficiency"], places=6)
+        self.assertIsNone(result.zone)
+        self.assertIsNone(result.judgment)
+        self.assertEqual(result.judgment_status, expected["judgment_status"])
+        self.assertTrue(result.judgment_blocked)
+        self.assertEqual(result.repayment_source, expected["repayment_source"])
+        self.assertEqual(result.warning_code, expected["warning_code"])
+        self.assertEqual(result.warning_code, fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_SOURCE_UNKNOWN)
+        self.assertNotEqual(result.warning_code, fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_ACTUAL_PROXY_USED)
+        self.assertNotEqual(result.warning_code, fc.WARNING_CODE_ANNUAL_PRINCIPAL_REPAYMENT_MISSING)
+        self.assertIn("返済予定表", result.warning)
+
     def test_multiple_repayment_sources_given_simultaneously_raises(self):
         """由来の混在（scheduledとactual_proxyを同時指定等）はValueErrorとする。"""
         with self.assertRaises(ValueError):
             fc.calc_cf_self_sufficiency(
                 annual_principal_repayment_scheduled=20000.0,
                 annual_principal_repayment_actual_proxy=18000.0,
+                net_income=26000.0, depreciation_total=20000.0,
+                delta_ar=0.0, delta_inv=0.0, delta_ap=0.0,
+                capex_maintenance_actual=20000.0,
+            )
+        # 2026-12-09追加：出所不明（unknown）とほかの由来の同時指定も混在として扱う
+        with self.assertRaises(ValueError):
+            fc.calc_cf_self_sufficiency(
+                annual_principal_repayment_scheduled=20000.0,
+                annual_principal_repayment_source_unknown=20000.0,
                 net_income=26000.0, depreciation_total=20000.0,
                 delta_ar=0.0, delta_inv=0.0, delta_ap=0.0,
                 capex_maintenance_actual=20000.0,
