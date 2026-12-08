@@ -245,6 +245,10 @@
 - auto モードで始めた実行では、中身のない `Bash` の許可は外され、コマンドごとに分類器が判断する［D-claude-code-headless］
 - `-p` の auto モードでは、分類器が止めた操作だけが拒否され、実行は続く［D-claude-code-best-practices］
 - auto モードが操作を確認できなかったとき、`claude -p` とSDKの実行は `is_error: true`・終了コード1で終わる。`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` でこの扱いを外せる〔v2.1.337以降〕［A-2026-12-04-21］
+- auto モードの審査をサーバーが返さない（応答が審査結果の前に終わる、結果が読めない形で届く、直接接続でサーバーの確認が時間切れなどで失敗する）と、Claude Code は審査なしで実行せず、その操作を拒否する。LLMゲートウェイやプロキシが応答を途中で切る・結果を読めなくすることでも起きる［A-2026-12-09-1］
+- ゲートウェイが審査を止めていて auto モードが操作を拒否するときは、運用者に審査の要求と結果を通すよう頼む。直るまでは Manual モードに切り替え、`-p` のように確認を出せない実行では、Claude にさせたい操作の allow ルールも足す［A-2026-12-09-1］
+- `CLAUDE_CODE_AUTO_MODE_SERVER=0` で、サーバーに尋ねず Claude Code 自身の分類器の要求だけを使う。直接接続で `1` にすると、審査がまだないセッションで審査をオンにする（`CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` があれば効かない）。この変数は直接接続では v2.1.281 以降［A-2026-12-09-1］
+- auto モードは、安全確認を実行できないとき、拒否せず確認を出す場合が増えた。作業フォルダ外の最初の読み取りの1回きりの確認は廃止され、外の読み取りは `permissions.blockReadsOutsideWorkingDirectories` で止められる〔v2.1.339以降〕［A-2026-12-07-3］
 - `dontAsk` は、確認が要る呼び出しをすべて拒否する。明示の ask ルールに当たるものと `AskUserQuestion` は、許可ルールがあっても拒否される［D-claude-code-permission-modes、D-claude-code-headless］
 - `--permission-prompts none` は、承認できる人がいない実行で使う〔v2.1.259以降〕。確認が要る要求は拒否され、Claude には再試行しないよう伝わり、`AskUserQuestion` のような人の回答が要るツールは外される［D-claude-code-headless］
 - `--permission-prompts none` は1回の実行だけに効く。以後の実行でも効かせるときは、設定の `permissions.denyInsteadOfPrompting` を `true` にする［D-claude-code-headless］
