@@ -131,6 +131,7 @@
 
 - 置き場所と範囲：`~/.claude/CLAUDE.md`（個人・全プロジェクト）、`./CLAUDE.md` か `./.claude/CLAUDE.md`（プロジェクト共有）、`./CLAUDE.local.md`（個人・そのプロジェクトだけ）［D-claude-code-memory］
 - 作業フォルダとその上位のフォルダにある CLAUDE.md・CLAUDE.local.md は起動時にすべて読まれ、上書きではなく連結される。下位フォルダのものは、そのフォルダのファイルを読み書きしたときに読まれる［D-claude-code-memory］
+- ファイルシステムのルート直下の `/CLAUDE.md` は、上位フォルダを探すときに読み飛ばされる。`/app` で起動するなら `/app/CLAUDE.md` に置く［A-2026-12-09-12］
 - CLAUDE.md はシステムプロンプトではなく、その後の user メッセージとして渡される。厳密に守られる保証はない［D-claude-code-memory］
 - 1ファイル200行未満を目安にする。長いと文脈を使い、守られにくくなる。4MiBを超えるファイルは読み飛ばされる［D-claude-code-memory］
 - 書くのは毎回必要な事実（ビルド・テストのコマンド、決まり、「必ずXする」）。複数手順の作業はスキルへ、一部のフォルダだけの決まりは `.claude/rules/` のパス指定ルールへ移す［D-claude-code-memory、D-claude-code-best-practices］
