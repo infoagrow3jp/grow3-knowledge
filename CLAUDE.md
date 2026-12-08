@@ -72,6 +72,7 @@ Hermesのスキルから起動する観測ハブの異常対応のClaude Codeは
 「この研修設計でPowerPointにして」などの依頼は、`~\Dropbox\スライド部品庫`
 の README「通常制作モードと開発・検証モード」を先に読み、通常制作モードで進める
 （検品の範囲、`pipeline.py reviewed`、レビューの係の人数、見せる指摘の数は README に従う）。
+部品MD・レシピがある研修（`研修開発\_package`）は、`_package\tools\README.md` の手順に従う。
 
 ## 発信の文章を作る作業（ブログ・note・SNS など）
 考え方の正本は `grow3-blog-writing-context.md` 0節。探索のときは仮説・思考実験・
