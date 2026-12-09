@@ -30,6 +30,7 @@
 - セッションを保存しないときは `--no-session-persistence`（`-p` 専用。再開できなくなる）［D-claude-code-cli-reference］
 - `claude auth login` は、claude.ai のログインを保存できなかったとき、終了コード1で終わり、確かめる点（残っているロックファイル、ディスクの空きなど）を出す［A-2026-11-24-52］
 - `claude auth status` はJSONで認証状態を返し、ログインしていれば終了コード0、していなければ1。`loginExpiresAt` は保存済みログインの有効期限の見込み日か `null`〔v2.1.318以降〕［A-2026-11-20-9］
+- `claude -p` は、別のアカウント・別のAPIキーで作ったセッションの続きでは、実行の前に止まる（段階的に適用中）。続けるときは `--allow-account-switch` を付けるか `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` を設定する〔v2.1.341以降〕［A-2026-12-09-23］
 - 無人実行の前に決めること：完了の条件、自分で確認する手段、触ってよい範囲、止める条件、結果の行き先と承認者［D-claude-code-best-practices］
 
 ### Claude API（Messages API）
@@ -63,6 +64,7 @@
 - 選び方は2通り。安く速く始めるなら `claude-haiku-5-5` から試して不足があれば上げる。能力優先なら `claude-opus-5-5` から始め、`xhigh`・`max` でも足りなければ `claude-fable-5-2` へ移る［D-platform-choosing-a-model］
 - effort の調整は、モデルを替えるより効くことが多い［D-platform-choosing-a-model］
 - 利用できる各モデルの上限や機能は Models API で取得できる［D-platform-models-overview］
+- `capabilities.async_tools.supported` が `false` のモデルへ、`wait_20261101` ツールか `status: "running"` の `tool_result` を含むリクエストを送ると400。`true` でも、非同期にできない呼び出しや、HIPAA 対応を有効にした組織では拒否されることがある［A-2026-12-10-105］
 
 ### Claude Code でのモデルと effort
 
@@ -82,6 +84,8 @@
 - `--fallback-model sonnet,haiku` のように渡すと、主モデルが混雑・利用不可のときに順に切り替える［D-claude-code-cli-reference］
 - `API Error: 400 Invalid effort level` が出たら v2.1.314 以降へ更新して再起動する。直らなければ `CLAUDE_CODE_EXTRA_BODY` から `output_config.effort` のキーを消す［A-2026-11-20-15］
 - 100万トークンの窓を持つ現行モデル（Fable系、Sonnet 5 以降、Haiku 5.5、Opus 4.7 以降）は、圧縮の窓が既定の `auto` だと約400K トークンで圧縮する（`-p`・SDK の実行も同じ）。システムプロンプト・ツール・指示ファイルが大きい場合や、400K を超えた会話の再開などでは、これより後になる〔v2.1.334以降〕［A-2026-12-03-10、A-2026-12-01-19］
+- 端末・VS Code・デスクトップアプリ・claude.ai/code のセッションで `/autocompact <サイズ>` を実行すると、claude.ai のサブスクリプションでログインしているとき、現在のモデルの窓がクラウドセッション用にアカウントへ保存される。消すのは `/autocompact auto`。プロジェクトのスレッド内と、`CLAUDE_CODE_AUTO_COMPACT_WINDOW` を設定したセッションでは保存されず、端末・VS Code では v2.1.340 以降で機能フラグの取得がオンのことが要る［A-2026-12-10-104］
+- 保存した窓を使うのは、claude.ai/code などから始めた多くのクラウドセッション（リポジトリの `.claude/settings.json` やクラウド環境の `CLAUDE_CODE_AUTO_COMPACT_WINDOW` があればそちらが優先）。プロジェクトのスレッド・クラウドの定期タスク・セルフホストのセッションは使わない［A-2026-12-10-104］
 - 100万トークンまで使うときは `/autocompact 1M`。1回の起動だけなら `--autocompact 1M` の形で渡す（管理設定を含むどの設定の窓より優先し、保存値は変えない）。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` が有効な値なら、このコマンド・フラグ・`autoCompactWindow` より優先する［A-2026-12-03-10］
 - 考える設定をオフにできないモデルへオフの指定で送ると、Claude Code はその指定を外して送り直す。そのリクエストではモデルが思考することがある〔v2.1.334以降〕［A-2026-12-01-19］
 - フォーク・フォークしたスキル・チームメイト以外のサブエージェントの effort は、`CLAUDE_CODE_EFFORT_LEVEL`、起動元サブエージェントの `effort` かそのターンだけの指定（スキルの `effort` など）、`CLAUDE_CODE_SUBAGENT_EFFORT` のうち最初に当たるものになる。どれもなければ、主会話と同じモデルではセッションの指定に従い、別のモデルではその指定は効かない［A-2026-11-20-14、A-2026-11-20-15］
@@ -140,6 +144,7 @@
 - 特定の時点で必ず実行させたいこと（コミット前、編集後など）はフックにする［D-claude-code-memory、D-claude-code-best-practices］
 - 確実に強制するフックは `command`・`http`・`mcp_tool` の種類にする。`prompt`・`agent` のフックは別のモデルが判断するので確定的でない［A-2026-11-20-7］
 - フック自体が失敗・タイムアウトしたときも操作を止めたいときは `onFailure: "block"` を足す。`mcp_tool` のフックでの指定は v2.1.328 以降［A-2026-11-20-7、A-2026-11-18-1］
+- `PreToolUse` フックで標準入力のJSONを `jq` で読むスクリプトは、読めなかったときに終了コード2で呼び出しを止める。公式の例は `jq -er '.tool_input.command // ""'` で読み、失敗したら `exit 2`。コマンドがないときは空文字になり、呼び出しは止めない［A-2026-12-10-103］
 - フックのイベント `PreSkillShellCommand` は、スキルやコマンドが読み込まれるときのインラインのシェルコマンドを拒否できる〔v2.1.332以降〕。v2.1.331 以前では、設定ファイルにこの名前があると起動時にダイアログが開く［A-2026-11-24-52］
 - ターンが中断されたときに動くフックのイベント `Interrupt` は、止めたのが人・別のセッション・システムのどれかを伝える〔v2.1.335以降〕［A-2026-12-02-35］
 - システムプロンプトの水準で効かせたい指示は `--append-system-prompt` で渡す［D-claude-code-memory］
@@ -177,6 +182,7 @@
 - MCPサーバーのスキルはベータ。`/` メニューでは `サーバー名:スキル名` と表示され、ほかのスキルは名前のまま［A-2026-11-24-52］
 - frontmatter の `model` は、人が `/名前` でスキルを実行したターンにだけ効く。Claude が呼び出したときは、セッションのモデルのまま［A-2026-11-26-20］
 - plan モード、auto モード、モデルの制限の下でも、セッションのモデルのままになることがある。`context: fork` では、値はフォークしたサブエージェントの呼び出しごとのモデルになる［A-2026-11-30-2］
+- プロジェクト・プラグインのスキル・コマンド・エージェントは、ファイル先頭の frontmatter が64KBを超えると読み込まれない。該当のファイルは `/status` に出る〔v2.1.340以降〕［A-2026-12-08-11］
 - フォルダ名 `synced` と `anthropic-skills` は予約されていて、その名前のスキルは読み込まれない［D-claude-code-skills］
 - 端末で claude.ai のアカウントのスキルを取り込むとき、短い非対話実行はダウンロード前に終わることがある。取り込んで一覧を待ってから指示に答えさせるには `CLAUDE_CODE_SYNC_SKILLS=1` を設定する［A-2026-11-29-4］
 - `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
@@ -191,6 +197,7 @@
 - 定義ファイルは、YAML の frontmatter と、システムプロンプトになる本文（Markdown）でできている［D-claude-code-sub-agents］
 - 必須は `name` と `description`。`name` がない、`description` がない、1行目が `---` でない、YAMLが壊れている、のどれかがあると、読み飛ばされる［A-2026-11-20-5］
 - 複数語のフィールド名は camelCase（`maxTurns`・`disallowedTools`・`permissionMode`）。未知のフィールドはエラーなしで無視される［D-claude-code-sub-agents］
+- 読み込まれたサブエージェントのトップレベルの綴り違いのフィールドは、`claude --debug` を実行して、デバッグログ `~/.claude/debug/<session-id>.txt` の `does not recognize or apply` で探す〔v2.1.296以降〕［A-2026-12-10-103］
 - 主なフィールド：`tools`（省くと全ツールを継承）、`disallowedTools`、`model`、`permissionMode`、`maxTurns`、`skills`（本文ごと先に読ませる）、`effort`、`isolation: worktree`［D-claude-code-sub-agents］
 - `model` には `sonnet`・`opus`・`haiku`・`fable`、モデルID、`inherit` が書ける。省くと、呼び出した会話と同じモデルで動く［D-claude-code-sub-agents］
 - `autoCompactWindow` は `200000` のように100000以上の整数で書く〔v2.1.296以降〕。値が無視されたかは、`claude --debug` を実行してデバッグログの `invalid autoCompactWindow` を探して確かめる［A-2026-12-08-3］
@@ -234,6 +241,10 @@
 - `--permission-mode` の値は `default`（表示名は Manual。`manual` も可）・`acceptEdits`・`plan`・`auto`・`dontAsk`・`bypassPermissions`［D-claude-code-cli-reference、D-claude-code-permission-modes］
 - 承認なしで動く範囲：`default` は作業フォルダ内のファイル読み取りとサブエージェントの起動など承認の要らない操作だけ（編集・シェルコマンド・ネットワーク要求の多くは承認を求める）、`acceptEdits` は読み取り・ファイル編集・`mkdir` などのファイル操作、`auto` は分類器の確認つきで全部、`dontAsk` は読み取りと、許可ルールかフックが承認したほとんどの呼び出しだけ、`bypassPermissions` は全部［A-2026-11-20-10、A-2026-11-20-11、A-2026-11-23-1］
 - 上の範囲は手元のPCでの動き。クラウドセッションの Accept edits では、ほとんどのクラウドセッションで、多くのシェルコマンドとファイル編集が確認なしで実行される［A-2026-12-04-8］
+- `acceptEdits` は `mv` のたびに確認する。非対話・バックグラウンド・定期実行では `Bash(mv *)` のような allow ルールが要る〔v2.1.340以降〕［A-2026-12-08-11］
+- auto モードは、安全確認が危ないと判断した MCP サーバーのブラウザ・シミュレーター操作を、許可ルールがあっても止める〔v2.1.340以降〕［A-2026-12-08-11］
+- 管理設定・ユーザー設定のトップレベルに `"defaultMode": "default"` を書いたセッションは、auto ではなく Manual モードで始まる〔v2.1.341以降〕［A-2026-12-09-23］
+- サンドボックスのコマンドは、保存済みのSSH・クラウドなどのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か `sandbox.credentials.preset`（まとめて）〔v2.1.341以降〕［A-2026-12-09-23］
 - auto モードは、v2.1.336 以降、Bash・PowerShell コマンドのより多くを分類器の審査にかける［A-2026-12-03-14］
 - 作業フォルダ外の最初の読み取りで出る確認は、`-p`・Agent SDK・バックグラウンドセッション・VS Code のチャットパネル・デスクトップアプリでは出ず、読み取りはそのまま実行される［A-2026-11-20-2］
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
@@ -333,6 +344,7 @@
 - `thinking` を指定しなくても思考が走るモデルでは、応答の `text` ブロックの前に `thinking` ブロックが入る。`content[0].text` と決め打ちせず、`type` でブロックを選ぶ［D-platform-fable-5-2-migration］
 - ツールを使うループでは、`thinking` ブロックを（空のものも含めて）変えずにツール結果と一緒に送り返す［D-platform-fable-5-2-migration］
 - 思考のトークンは出力トークンとして数えられ、`max_tokens` は思考と本文の合計にかかる。小さいと、本文が出る前に `stop_reason: "max_tokens"` で止まる。`max_tokens` を増やすか effort を下げる［D-platform-fable-5-2-migration］
+- `claude-fable-5-2` は、拒否のカテゴリ `"cryptanalysis"` も返しうる。`stop_details.category` のカテゴリはすべて処理する［A-2026-12-10-106］
 - 履歴は追記だけにする。assistant のターンは、APIが返したとおりに（`thinking` ブロックごと）足す［D-platform-prompting-best-practices］
 - `claude-fable-5-2` では、会話の途中で `system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。同じ本文の再送では直らない［D-platform-fable-5-2-migration］
 - `claude-fable-5-1` でも、2026年8月31日以降の新規アカウントは、`system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。`claude-fable-5-2`・`claude-mythos-5-2` は、`prefix_mismatch_behavior` が未指定ならすべてのアカウントで400［A-2026-09-01-14、A-2026-11-09-13］
@@ -346,6 +358,25 @@
 - `claude-fable-5-2` と `claude-mythos-5-2` の `tool_choice` は `{type: "auto"}`（既定）と `{type: "none"}` だけが使える［D-platform-fable-5-2-migration］
 - `claude-fable-5-2`・`claude-mythos-5-2` では、コンピューター操作のツール `computer_20251124` は400になる（Amazon Bedrock を除く）。`computer_toolset_20260801` を宣言する［A-2026-11-09-13、D-platform-fable-5-2-migration］
 - 出力の形を固定したいときは、構造化出力を使うか、形を指示して従わせる。分類は、ラベルを enum にしたツールか構造化出力を使う［D-platform-prompting-best-practices］
+
+### 非同期ツール（Messages API）
+
+- 数分かかるカスタムツールの呼び出しには、最初の結果を `tool_result` の `status: "running"` で即座に返す。Claude は他の作業や利用者への返答を続け、結果が出たら後続の `user` メッセージに同じ `tool_use_id` の `tool_result` を足す。型が要るときは SDK を最新版にする［A-2026-12-09-20、A-2026-12-10-4、A-2026-12-10-6］
+- `status` は `running`・`completed`・`failed`。`status` を付けない最初の結果は最終結果で、以後その呼び出しに結果は送れない。`status` と `is_error` は同じブロックに付けられない（失敗は `status: "failed"` と空でないテキストの `content`）［A-2026-12-10-6、A-2026-12-10-1］
+- 待機ツール `{"type": "wait_20261101", "name": "wait"}`（任意で `max_wait_seconds` を1〜86400）を最初のリクエストの `tools` に宣言し、`tools` を送る以後のリクエストにも残す。`running` の結果や遅れた結果を含む `messages` に宣言がないと400［A-2026-12-10-6、A-2026-12-10-1］
+- 名前が `wait` のカスタムツールは待機ツールではなく、同じ `tools` には置けない（名前を変える）［A-2026-12-10-6、A-2026-12-10-1］
+- Claude が `wait` を呼んだら、通常の `tool_result` で答える。running の呼び出しがあり、かつ同じ応答にほかのツール呼び出しがないときに限り、結果が届く・利用者が発言する・時間切れになるまで答えを保留してよい（それ以外は保留せずすぐ答える）。API は待ち時間を測らないので、上限はアプリ側で決める［A-2026-12-10-6、A-2026-12-10-4］
+- Claude が `end_turn` で終えても、running の呼び出しがある間はループを止めず、結果を待って `user` メッセージで送る［A-2026-12-10-6］
+- 非同期にできるのは、リクエストで定義したカスタムツールの呼び出しだけ。サーバーツール・MCP コネクタ・Anthropic スキーマのクライアントツール（bash・text editor・memory・computer use）・待機ツール・プログラムからの呼び出し（programmatic tool calling）・`tool_reference` を含む結果は非同期にできず、`running` を返すと400。遅いコマンドはカスタムツールにする［A-2026-12-10-6、A-2026-12-10-1］
+- 呼び出しが終わった後も、そのツールの定義を後続のリクエストに残す（消すと400）。使わせたくないときは定義を残して `tool_removal`（ベータ）で外す［A-2026-12-10-6、A-2026-12-10-3］
+- 1つのメッセージに、1つの呼び出しの結果は1つだけ。同じ呼び出しの2つの結果の間には Claude の応答が要る。`tool_result` は他の内容より前に置く［A-2026-12-10-6、A-2026-12-10-1］
+- 組み合わせの制限：`compaction` パラメーター（オンデマンドの圧縮）は、`running` や遅れた結果を含む `messages` で400（`compact_20260112` のしきい値での圧縮は使える）。バッチ処理は `errored` で終わる。SDK のツールランナーは使えず、Messages API を直接呼ぶ［A-2026-12-10-1、A-2026-12-10-3］
+- 非対応のモデル・非対応モデルを含む `fallbacks`・非対応モデルの advisor・HIPAA 対応を有効にした組織は400。対応モデルは `claude-fable-5-2`・`claude-opus-5-5`・`claude-sonnet-5-5`・`claude-haiku-5-5`・`claude-opus-4-8` など。提供先ごとに違う（Microsoft Foundry の Azure 版には `claude-fable-5-2` がない）ので、一覧で確かめる［A-2026-12-10-1、A-2026-12-10-3、A-2026-12-10-4］
+- メッセージスレッド（ベータ）では、待機ツールを作成リクエストで宣言する（続きのリクエストは `tools` を送れない）。遅れた結果を送る続きのリクエストは404 `thread_not_found` を返すことがあるので、手元の会話から作成リクエストで作り直す［A-2026-12-10-3］
+- 途中で止めるときは、`status: "failed"` の結果で呼び出しを終わらせる。結果を送らないと、再送した会話で最新の結果が `running` のままになり、Claude が来ない結果を待つ。この結果は作業自体は止めないので、止める処理は自分のコードで行う［A-2026-12-10-7］
+- ツールの出力はすべて信頼しない（外部のメール・チケット・ログ・取得したページの文章を含みうる）。デプロイ・返金・支払いのように承認や確認が要る操作は、アプリのコードで強制する（承認の記録がなければ `status: "failed"` を返す）。Claude の読み取りに任せない［A-2026-12-10-5］
+- 結果だけを送る `user` メッセージを、危険な呼び出しの承認として扱わない［A-2026-12-10-5］
+- `claude-haiku-5-5` では、届いた結果を単独のリクエストで送り、利用者の文は Claude の応答の後に送る（同じメッセージに入れると結果が無視されやすい）［A-2026-12-10-6］
 
 ## 使わないもの
 
