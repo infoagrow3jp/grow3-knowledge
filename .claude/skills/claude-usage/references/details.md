@@ -14,7 +14,7 @@
 - `--bare` は、フック・スキル・カスタムコマンド・サブエージェント・MCPサーバー・自動メモリ・CLAUDE.md の自動読み込みを省く［A-2026-12-04-6、A-2026-12-04-7、A-2026-12-04-9、A-2026-12-04-15］
 - `-p`・Agent SDK の初回起動で取得するプラグインは、後の起動か SDK の再読み込みまで読み込まれないことがある〔v2.1.335以降〕［A-2026-12-02-35］
 - Agent SDK とクラウドセッションでは、`BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` でバックグラウンドのシェルコマンドの既定の時間制限を延ばせる（前景の時間制限は変わらない）〔v2.1.336以降〕［A-2026-12-03-14］
-- `--bare` は OAuth 資格情報とキーチェーンを読まない。認証は環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper`［D-claude-code-headless］
+- `--bare` で Anthropic API を使う認証は、環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper`。claude.ai のログイン・Console のログイン・`CLAUDE_CODE_OAUTH_TOKEN` は使われない［A-2026-12-11-8］
 - `--bare` で使えるツールは Bash・ファイル読み取り・ファイル編集。必要な文脈は `--append-system-prompt`・`--settings`・`--mcp-config`・`--agents`・`--plugin-dir` で渡す［D-claude-code-headless］
 - `--bare` ではフックが動かない。`--settings` で渡したフック、フラグで読み込むプラグインのフック、Agent SDK のフックのコールバックも動かない。これらのフックが要る実行には使わない［A-2026-11-29-1、D-claude-code-best-practices］
 - `--bare` はフックの要らないスクリプト・SDKからの呼び出しで推奨されるモードで、将来の版で `-p` の既定になる予定［A-2026-11-29-1］
@@ -63,12 +63,14 @@
 - `claude-mythos-5-2` は、Anthropic の検証プログラムで認められた組織だけが使える［D-platform-choosing-a-model、D-platform-fable-5-2-migration］
 - 選び方は2通り。安く速く始めるなら `claude-haiku-5-5` から試して不足があれば上げる。能力優先なら `claude-opus-5-5` から始め、`xhigh`・`max` でも足りなければ `claude-fable-5-2` へ移る［D-platform-choosing-a-model］
 - effort の調整は、モデルを替えるより効くことが多い［D-platform-choosing-a-model］
+- 多くの用途は `claude-opus-5-5` から始める。`claude-sonnet-5-5` を最初の候補にするのは、範囲の明確なコーディング・エージェント・企業向けの作業（バグ修正、対象を絞ったコード生成など）［D-platform-choosing-a-model、A-2026-12-11-15］
 - 利用できる各モデルの上限や機能は Models API で取得できる［D-platform-models-overview］
 - `capabilities.async_tools.supported` が `false` のモデルへ、`wait_20261101` ツールか `status: "running"` の `tool_result` を含むリクエストを送ると400。`true` でも、非同期にできない呼び出しや、HIPAA 対応を有効にした組織では拒否されることがある［A-2026-12-10-105］
 
 ### Claude Code でのモデルと effort
 
 - `--model` には別名かモデルIDを渡す。別名は `fable`・`opus`・`sonnet`・`haiku`・`best`（`opus` と同じ）・`opusplan`（計画は `opus`、実行は `sonnet`）・`default`（上書きを消す）［D-claude-code-model-config］
+- 別名の使い分け：`opus` はほとんどのコーディングや複雑な複数段階の作業で推奨される出発点、`sonnet` は軽めで範囲の明確な作業向け［A-2026-12-11-13］
 - 別名は推奨版を指し、時間とともに変わる。接続先（プロバイダー）によって古い版に解決されることがある。固定するときはモデルID（例：`claude-opus-5-5`）を渡す［D-claude-code-model-config］
 - `opus`・`sonnet` が100万トークンの窓を既定で持たない環境で両方に窓を求めるときは、モデルを `opusplan[1m]` にする［A-2026-11-20-6］
 - モデル指定の優先順は、セッション中の `/model`、起動時の `--model`、環境変数 `ANTHROPIC_MODEL`、設定ファイルの `model`、`ANTHROPIC_DEFAULT_MODEL` の順［D-claude-code-model-config］
@@ -120,6 +122,10 @@
 - サブエージェントを使いすぎるときは、使う場面（並列・文脈の分離・独立した作業）と使わない場面を指示に書く［D-platform-prompting-best-practices］
 - 思考を切っているときの段階的な推論は、答えの前に考えさせ、最終回答を `<answer>` タグに入れさせれば取り出せる。推論を `<thinking>` タグなどで書かせる指示は、モデルによっては拒否される。その場合は思考に任せ、費用や遅延が気になるときは effort を下げる［A-2026-11-22-7］
 - モデル別のプロンプトの手引きがある。使うモデルの手引きを先に読む［D-platform-prompting-best-practices］
+- 「作業を二重に確認して」のような念押しの検証指示や、途中の品質レビューの段を重ねない［A-2026-12-08-12］
+- サブエージェントへの委任は義務にしない［A-2026-12-08-12］
+- 計画の前提にしてほしい実際の時間とトークンの上限は、Claude に見えるようにする［A-2026-12-08-12］
+- 無人実行では、ファイルがない・資格情報が通らない・ツールがエラーなしで失敗するといった問題を、Claude が報告できるツールを渡す［A-2026-12-08-12］
 - 残りの文脈窓を自分で把握する機能（context awareness）を持つのは `claude-sonnet-4-5`（Claude API では提供終了）と `claude-haiku-4-5` だけ［A-2026-11-26-26、A-2026-11-30-5］
 - `claude-fable-5-2` は、effort が `medium` 以上のとき「考えずに直接答えて」と書いても思考を止めない。その行を消して effort を下げる［D-platform-fable-5-2-migration］
 - Claude Code には、リポジトリを読んでも分からないこと（会議で決めたこと、頭の中にしかない手順、必要な環境変数）だけを書く［D-claude-code-best-practices］
@@ -145,6 +151,8 @@
 - 確実に強制するフックは `command`・`http`・`mcp_tool` の種類にする。`prompt`・`agent` のフックは別のモデルが判断するので確定的でない［A-2026-11-20-7］
 - フック自体が失敗・タイムアウトしたときも操作を止めたいときは `onFailure: "block"` を足す。`mcp_tool` のフックでの指定は v2.1.328 以降［A-2026-11-20-7、A-2026-11-18-1］
 - `PreToolUse` フックで標準入力のJSONを `jq` で読むスクリプトは、読めなかったときに終了コード2で呼び出しを止める。公式の例は `jq -er '.tool_input.command // ""'` で読み、失敗したら `exit 2`。コマンドがないときは空文字になり、呼び出しは止めない［A-2026-12-10-103］
+- `Stop` フックが終了コード2で作業を続けさせる強制には例外がある（ブロック回数の上限、スキーマに合う構造化出力が出た場合など）［A-2026-12-11-14］
+- `migrations/` の編集を `PreToolUse` フックで止めるときは、一部のシェルコマンドも止められるよう `Edit(./migrations/**)` の deny ルールを足す。`sed -i` などで変えたファイルも整形するには、作業ツリーの変更を調べるフックを足す［A-2026-12-11-14］
 - フックのイベント `PreSkillShellCommand` は、スキルやコマンドが読み込まれるときのインラインのシェルコマンドを拒否できる〔v2.1.332以降〕。v2.1.331 以前では、設定ファイルにこの名前があると起動時にダイアログが開く［A-2026-11-24-52］
 - ターンが中断されたときに動くフックのイベント `Interrupt` は、止めたのが人・別のセッション・システムのどれかを伝える〔v2.1.335以降〕［A-2026-12-02-35］
 - システムプロンプトの水準で効かせたい指示は `--append-system-prompt` で渡す［D-claude-code-memory］
@@ -185,7 +193,7 @@
 - プロジェクト・プラグインのスキル・コマンド・エージェントは、ファイル先頭の frontmatter が64KBを超えると読み込まれない。該当のファイルは `/status` に出る〔v2.1.340以降〕［A-2026-12-08-11］
 - フォルダ名 `synced` と `anthropic-skills` は予約されていて、その名前のスキルは読み込まれない［D-claude-code-skills］
 - 端末で claude.ai のアカウントのスキルを取り込むとき、短い非対話実行はダウンロード前に終わることがある。取り込んで一覧を待ってから指示に答えさせるには `CLAUDE_CODE_SYNC_SKILLS=1` を設定する［A-2026-11-29-4］
-- `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4］
+- `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る。機能フラグの取得を止める `DISABLE_TELEMETRY`・`DO_NOT_TRACK` だけを設定した場合は、v2.1.341 以降なら取り込める（`ANTHROPIC_BASE_URL` を Anthropic 以外のホストに向けていると取り込めない）。ログインより優先されるプロファイル・フェデレーションの資格情報があるときや、`ANTHROPIC_AUTH_TOKEN`・`CLAUDE_CODE_OAUTH_TOKEN`・`apiKeyHelper` を設定したときは、自動では取り込まない［A-2026-11-29-4、A-2026-12-11-11］
 - 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
 - `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
 - 端末・VS Code・クラウドのセッションでは、claude.ai から取り込んだスキルの `!` コマンドが、通常の権限確認のもとで実行されうる。端末と VS Code で止めるときは設定 `disableSkillShellExecution` をオンにする（自分のスキルとプラグインの `!` コマンドも止まる）［A-2026-12-03-8、A-2026-12-04-12］
@@ -239,12 +247,14 @@
 ### 権限モードと承認
 
 - `--permission-mode` の値は `default`（表示名は Manual。`manual` も可）・`acceptEdits`・`plan`・`auto`・`dontAsk`・`bypassPermissions`［D-claude-code-cli-reference、D-claude-code-permission-modes］
-- 承認なしで動く範囲：`default` は作業フォルダ内のファイル読み取りとサブエージェントの起動など承認の要らない操作だけ（編集・シェルコマンド・ネットワーク要求の多くは承認を求める）、`acceptEdits` は読み取り・ファイル編集・`mkdir` などのファイル操作、`auto` は分類器の確認つきで全部、`dontAsk` は読み取りと、許可ルールかフックが承認したほとんどの呼び出しだけ、`bypassPermissions` は全部［A-2026-11-20-10、A-2026-11-20-11、A-2026-11-23-1］
+- 承認なしで動く範囲：`default` は作業フォルダ内のファイル読み取りとサブエージェントの起動など承認の要らない操作だけ（編集・シェルコマンド・ネットワーク要求の多くは承認を求める）、`acceptEdits` は読み取り・ファイル編集・`mkdir` などのファイル操作、`auto` は分類器の確認つきで全部、`dontAsk` は読み取りと、許可ルールかフックが承認したほとんどの呼び出しだけ、`bypassPermissions` は一部の例外を除いて全部［A-2026-11-20-10、A-2026-11-20-11、A-2026-11-23-1、A-2026-12-11-9］
+- `plan` モードを読み取り専用として当てにしない。ファイルツールの編集は承認まで通常止まるが、計画中に動くシェルコマンドはファイルを変えうる［A-2026-12-11-9、A-2026-12-11-10］
 - 上の範囲は手元のPCでの動き。クラウドセッションの Accept edits では、ほとんどのクラウドセッションで、多くのシェルコマンドとファイル編集が確認なしで実行される［A-2026-12-04-8］
 - `acceptEdits` は `mv` のたびに確認する。非対話・バックグラウンド・定期実行では `Bash(mv *)` のような allow ルールが要る〔v2.1.340以降〕［A-2026-12-08-11］
 - auto モードは、安全確認が危ないと判断した MCP サーバーのブラウザ・シミュレーター操作を、許可ルールがあっても止める〔v2.1.340以降〕［A-2026-12-08-11］
 - 管理設定・ユーザー設定のトップレベルに `"defaultMode": "default"` を書いたセッションは、auto ではなく Manual モードで始まる〔v2.1.341以降〕［A-2026-12-09-23］
 - サンドボックスのコマンドは、保存済みのSSH・クラウドなどのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か `sandbox.credentials.preset`（まとめて）〔v2.1.341以降〕［A-2026-12-09-23］
+- サンドボックスが有効な `claude -p` では、`aws` や SSH 署名の `git commit` などが失敗しうる。サンドボックス外での再試行に承認が要り、承認する人がいなければ拒否される。必要な場所は、実行するPCの `~/.claude/settings.json` の `sandbox.filesystem.allowRead` に足す（ツールによっては別の指定が要り、組織がこの設定を固定していることもある）［A-2026-12-11-8］
 - auto モードは、v2.1.336 以降、Bash・PowerShell コマンドのより多くを分類器の審査にかける［A-2026-12-03-14］
 - 作業フォルダ外の最初の読み取りで出る確認は、`-p`・Agent SDK・バックグラウンドセッション・VS Code のチャットパネル・デスクトップアプリでは出ず、読み取りはそのまま実行される［A-2026-11-20-2］
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
@@ -272,7 +282,7 @@
 - auto モードでは、サーバー側の分類器の審査のもとで、作業ツリーがきれいな状態の `git reset --hard` が止められることがある。止められた後は分類器がきれいな状態を見て、Claude の再試行を許可できる［A-2026-11-19-10］
 - auto モードの分類器は、Agent ツールで起こしたサブエージェントの作業を3か所で確認する。エージェントチームのチームメイト以外のサブエージェントが終わると、親が読む前にその作業と最終報告を審査する。指摘や審査の拒否があっても報告は警告つきで届き、分類器が使えないときは確認を促す注記つきで届く［A-2026-11-22-1］
 - `web-fetch` サブエージェントは、`WebFetch(domain:...)` の許可ルールか事前承認ドメインがタスク内の全URLを覆うとき、最初の2つの確認を省けることがある。その場合は `dontAsk` モードで始まり、承認が要る別の取得は拒否される。3つ目の確認は残る［A-2026-11-22-1］
-- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir`［D-claude-code-permission-modes］
+- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない［A-2026-12-11-9］
 - Google Drive・Gmail・Microsoft 365 以外のコネクタへ、手元のPCからファイルを送る最初の1回は、`bypassPermissions` を含むどのモードでも自動承認されない。`dontAsk` では allow ルールや `PreToolUse` フックでも承認できず、auto モードでは分類器が許可しても、許可ルールが当たっていても、確認が出る［A-2026-12-07-1］
 - 権限ルールは Claude Code が強制する。指示文や CLAUDE.md に書いても、許可・禁止は変わらない［D-claude-code-permissions］
 

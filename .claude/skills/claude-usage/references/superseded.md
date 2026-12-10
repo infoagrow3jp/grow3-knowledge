@@ -4,6 +4,10 @@ SKILL.md・details.md から外した行を、置き換わった日・置き換�
 
 | 置き換わった日 | 外した行 | 置き換え後の行 | 根拠ID |
 |---|---|---|---|
+| 2026-12-11 | `--bare` は OAuth 資格情報とキーチェーンを読まない。認証は環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper` | `--bare` で Anthropic API を使う認証は `ANTHROPIC_API_KEY` か `apiKeyHelper`。claude.ai のログイン・Console のログイン・`CLAUDE_CODE_OAUTH_TOKEN` は使われない | A-2026-12-11-8 |
+| 2026-12-11 | 承認なしで動く範囲：…`bypassPermissions` は全部 | `bypassPermissions` は一部の例外を除いて全部 | A-2026-12-11-9 |
+| 2026-12-11 | どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` | 同じ行に `Dangerous rm operation not ruled out` のコマンドを加え、削除の2つは auto モードの分類器が判断するものを除くとした | A-2026-12-11-9 |
+| 2026-12-11 | `CLAUDE_CODE_SYNC_SKILLS` なしの取り込みには、機能フラグの取得と claude.ai の `/login` が要る | 同じ行に「`DISABLE_TELEMETRY`・`DO_NOT_TRACK` だけなら v2.1.341 以降で取り込める（`ANTHROPIC_BASE_URL` が Anthropic 以外なら不可）」を追記 | A-2026-12-11-11 |
 | 2026-12-08 | `autoCompactWindow` は100000以上の整数で書く。frontmatter では `200k` は200と読まれ、下限未満として無視される〔v2.1.296以降〕。… | `autoCompactWindow` は `200000` のように100000以上の整数で書く〔v2.1.296以降〕。値が無視されたかは `claude --debug` のログの `invalid autoCompactWindow` で確かめる（`200k` の記述は公式ページから消えた） | A-2026-12-08-3 |
 | 2026-12-06 | `-p` では、指示文に `/スキル名` を入れるとスキルが展開される | `-p` でスキルやカスタムコマンドを実行するときは、指示文を `/スキル名` で始める | A-2026-12-06-1 |
 | 2026-12-06 | バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める | 同じ行に「主会話が起こしたバックグラウンドコマンドの実行中は、10分の上限では打ち切らない」を追記 | D-claude-code-headless |
