@@ -26,11 +26,12 @@
 - バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める（`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` で変更）。主会話が起こしたバックグラウンドコマンドの実行中は、この10分の上限では打ち切らず、コマンドの終了か時間制限まで待つ［D-claude-code-headless］
 - `--input-format stream-json` を使うプログラムが標準入力と標準出力の両方を閉じると、バックグラウンドのコマンドと Monitor の監視が `Nothing reads the output any more` を標準エラーに出して止まりうる。完了させるには、実行が終了するまで標準出力を読み続ける［A-2026-12-06-1］
 - `--max-budget-usd` の上限に達すると、残りのバックグラウンド作業は待たずに止められる［A-2026-12-06-1］
+- 時間制限が10分を超えるコマンドが `claude -p`・Agent SDK・クラウドセッションで途中で止められるときは、v2.1.346 以降へ更新する［A-2026-12-11-16］
 - SIGTERM で止めると終了コード143で、進行中のターンは未完のまま残る。ターンを終わらせたいときは SIGINT を先に送る［D-claude-code-headless］
 - セッションを保存しないときは `--no-session-persistence`（`-p` 専用。再開できなくなる）［D-claude-code-cli-reference］
 - `claude auth login` は、claude.ai のログインを保存できなかったとき、終了コード1で終わり、確かめる点（残っているロックファイル、ディスクの空きなど）を出す［A-2026-11-24-52］
 - `claude auth status` はJSONで認証状態を返し、ログインしていれば終了コード0、していなければ1。`loginExpiresAt` は保存済みログインの有効期限の見込み日か `null`〔v2.1.318以降〕［A-2026-11-20-9］
-- `claude -p` は、別のアカウント・別のAPIキーで作ったセッションの続きでは、実行の前に止まる（段階的に適用中）。続けるときは `--allow-account-switch` を付けるか `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` を設定する〔v2.1.341以降〕［A-2026-12-09-23］
+- `claude -p` は、別のアカウント・別のAPIキーで作ったセッションの続きでは、実行の前に止まる（段階的に適用中）。続けるときは `--allow-account-switch` を付けるか `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` を設定する〔v2.1.341以降〕。止まるときのメッセージは `This session was started with` で始まる［A-2026-12-09-23、A-2026-12-12-17］
 - 無人実行の前に決めること：完了の条件、自分で確認する手段、触ってよい範囲、止める条件、結果の行き先と承認者［D-claude-code-best-practices］
 
 ### Claude API（Messages API）
@@ -91,6 +92,7 @@
 - 100万トークンまで使うときは `/autocompact 1M`。1回の起動だけなら `--autocompact 1M` の形で渡す（管理設定を含むどの設定の窓より優先し、保存値は変えない）。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` が有効な値なら、このコマンド・フラグ・`autoCompactWindow` より優先する［A-2026-12-03-10］
 - 考える設定をオフにできないモデルへオフの指定で送ると、Claude Code はその指定を外して送り直す。そのリクエストではモデルが思考することがある〔v2.1.334以降〕［A-2026-12-01-19］
 - フォーク・フォークしたスキル・チームメイト以外のサブエージェントの effort は、`CLAUDE_CODE_EFFORT_LEVEL`、起動元サブエージェントの `effort` かそのターンだけの指定（スキルの `effort` など）、`CLAUDE_CODE_SUBAGENT_EFFORT` のうち最初に当たるものになる。どれもなければ、主会話と同じモデルではセッションの指定に従い、別のモデルではその指定は効かない［A-2026-11-20-14、A-2026-11-20-15］
+- 安全装置が暗号解読（cryptanalysis）と判定したメッセージでは、モデルが自動で切り替わる。Fable 5.2 は Fable 5.1 へ、Opus 5.5 は Opus 5 へ〔v2.1.345以降〕［A-2026-12-10-110］
 - サブエージェントのモデルは、呼び出し時の `model` 指定、定義の `model`、環境変数 `CLAUDE_CODE_SUBAGENT_MODEL`、親のモデルの順で決まる［D-claude-code-sub-agents］
 
 ### モデルを替えるとき
@@ -160,7 +162,8 @@
 - `--add-dir` で足したフォルダの CLAUDE.md は、既定では読まれない（`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` で読む）［D-claude-code-memory］
 - `AGENTS.md` は、作業フォルダとその上位に CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md が1つもないときだけ読まれる〔v2.1.277以降〕［D-claude-code-memory］
 - 指示ファイルの古い内容・矛盾の点検は `/doctor prompt-audit`〔v2.1.283以降〕［D-claude-code-memory］
-- 読み込まれたかどうかは、セッション内の `/context all` の「Memory files」で確かめる［D-claude-code-memory］
+- 読み込まれたかどうかは、新しいセッションの `/context all` の「Memory files」で確かめる［A-2026-12-12-21］
+- プロジェクトの指示ファイルでの、作業フォルダの外に解決される取り込み（ホームの `~/…` など）は外部の取り込み。そのプロジェクトで対話の端末セッションを始めたとき最初に、ファイルを並べた承認ダイアログが出る。断ると取り込みは無効のままで、ダイアログは二度と出ない［A-2026-12-12-21］
 
 ### スキル
 
@@ -253,8 +256,8 @@
 - `acceptEdits` は `mv` のたびに確認する。非対話・バックグラウンド・定期実行では `Bash(mv *)` のような allow ルールが要る〔v2.1.340以降〕［A-2026-12-08-11］
 - auto モードは、安全確認が危ないと判断した MCP サーバーのブラウザ・シミュレーター操作を、許可ルールがあっても止める〔v2.1.340以降〕［A-2026-12-08-11］
 - 管理設定・ユーザー設定のトップレベルに `"defaultMode": "default"` を書いたセッションは、auto ではなく Manual モードで始まる〔v2.1.341以降〕［A-2026-12-09-23］
-- サンドボックスのコマンドは、保存済みのSSH・クラウドなどのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か `sandbox.credentials.preset`（まとめて）〔v2.1.341以降〕［A-2026-12-09-23］
-- サンドボックスが有効な `claude -p` では、`aws` や SSH 署名の `git commit` などが失敗しうる。サンドボックス外での再試行に承認が要り、承認する人がいなければ拒否される。必要な場所は、実行するPCの `~/.claude/settings.json` の `sandbox.filesystem.allowRead` に足す（ツールによっては別の指定が要り、組織がこの設定を固定していることもある）［A-2026-12-11-8］
+- サンドボックスのコマンドは、保存済みのSSH・クラウドなどのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か、`sandbox.credentials.preset` を `"none"` にして一覧ごと外す（まとめて）〔v2.1.341以降〕［A-2026-12-09-23、A-2026-12-12-2］
+- サンドボックスが有効な `claude -p` では、`aws` や SSH 署名の `git commit` などが失敗しうる。サンドボックス外での再試行に承認が要り、承認する人がいなければ拒否される。資格情報が要るコマンドは、スクリプトを動かすPCで、公式の「A command says you aren't logged in」の手順に従う（下の「Bash サンドボックス」）［A-2026-12-12-16、A-2026-12-12-4］
 - auto モードは、v2.1.336 以降、Bash・PowerShell コマンドのより多くを分類器の審査にかける［A-2026-12-03-14］
 - 作業フォルダ外の最初の読み取りで出る確認は、`-p`・Agent SDK・バックグラウンドセッション・VS Code のチャットパネル・デスクトップアプリでは出ず、読み取りはそのまま実行される［A-2026-11-20-2］
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
@@ -285,6 +288,26 @@
 - どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない［A-2026-12-11-9］
 - Google Drive・Gmail・Microsoft 365 以外のコネクタへ、手元のPCからファイルを送る最初の1回は、`bypassPermissions` を含むどのモードでも自動承認されない。`dontAsk` では allow ルールや `PreToolUse` フックでも承認できず、auto モードでは分類器が許可しても、許可ルールが当たっていても、確認が出る［A-2026-12-07-1］
 - 権限ルールは Claude Code が強制する。指示文や CLAUDE.md に書いても、許可・禁止は変わらない［D-claude-code-permissions］
+- 組み込みの読み取り専用 Bash コマンド（`ls`・`cat`・`grep`・`find`・`git` の読み取り形など）は、作業フォルダ内のパスでは確認なしで動く。作業フォルダの外のパスでは多くが確認を求める。確認を出させるには ask ルールを足す［A-2026-12-12-19］
+- 別のリポジトリへ `cd` した後の `git status` などは確認が出ることがある〔v2.1.325以降〕。`permissions.additionalDirectories` に足しても止まらない［A-2026-12-12-19］
+- `--allowedTools` に書かなくても、読み取り専用コマンド（`git diff --staged` など）は動く。コミットの例では `git commit` の規則だけを書いている［A-2026-12-12-16、A-2026-12-12-19］
+- PowerShell のルールも Bash のルールと同じく、セキュリティの境界ではない［A-2026-12-12-19］
+- 作業フォルダ外の読み取りの確認（`permissions.blockReadsOutsideWorkingDirectories`、v2.1.257以降）について、ユーザー設定・管理設定・`--settings` で `sandbox.autoAllowBashIfSandboxed` をオンにしていると、auto モードは、そのようなサンドボックスで動く認識済みの読み取りコマンドの確認を省き、代わりに分類器が審査する。作業フォルダの外へ出るシンボリックリンクを指すコマンドは確認が出る［A-2026-12-12-18］
+
+### Bash サンドボックス
+
+- 対象は macOS・Linux・WSL2。Linux・WSL2 は `bubblewrap` と `socat` が要る。ネイティブ Windows では使えない［A-2026-12-12-3］
+- サンドボックスのモードは2つ。通常の権限（既定）と auto-allow（`sandbox.enabled` と `sandbox.autoAllowBashIfSandboxed` を `true`）。auto-allow は、auto モードのコマンドを承認しない（分類器が審査する）〔v2.1.345以降〕［A-2026-12-12-3］
+- auto-allow でも確認が出るもの：deny・ask ルールに当たるコマンド、`FOO=bar npm test` のように変数を先に置くコマンド、Monitor・PowerShell、plan・auto モード、重要なパスへの `rm`・`rmdir`［A-2026-12-12-2］
+- サンドボックスが起動できないと、既定ではコマンドがサンドボックスなしで動く。起動を拒否させるには `sandbox.failIfUnavailable` を `true` にする［A-2026-12-12-3］
+- サンドボックス外での再試行を止めるには `sandbox.allowUnsandboxedCommands` を `false`（`/sandbox` の Strict sandbox mode）にする［A-2026-12-12-3］
+- 許可していないホストは、権限モードが決める。`dontAsk` はブロック、`bypassPermissions` は確認なしで接続する。確認なしで拒否するには `sandbox.network.strictAllowlist` を `true` にする。許可するホストは `sandbox.network.allowedDomains` に書く［A-2026-12-12-2、A-2026-12-12-3］
+- 既定で隠れる場所：`~/.ssh`（`known_hosts`・`allowed_signers`・`*.pub` 100個まで以外）、`~/.aws`、`~/.config/gcloud`、`~/.azure`、`~/.okta`、`~/.vault-token`、Terraform の資格情報、`~/.gnupg`、Claude Code のサインインのトークン〔v2.1.341以降〕。隠れるのはサンドボックス内のコマンドだけで、Read ツールとサンドボックス外の再試行は読める（止めるのは `Read(~/.aws/**)` の deny ルール）［A-2026-12-12-2］
+- `aws`・`vault` が資格情報なしと言うときは、その場所を `sandbox.filesystem.allowRead` に足す。`gcloud`・`az` は、必要なコマンドを `sandbox.excludedCommands` に足す（`~/.config/gcloud`・`~/.azure` への書き込みは許さない）［A-2026-12-12-4］
+- AWS のロール・SSO のプロファイルは、`~/.aws/cli/cache`（SSO は `~/.aws/sso/cache` も）を作って `sandbox.filesystem.allowWrite` に足す。SSH 鍵で署名するコミットが `No private key found` で失敗するときは、秘密鍵を `allowRead` に足す。GPG 署名のコミットが `No secret key` で失敗するときは、サンドボックスの外でコミットする［A-2026-12-12-4］
+- SSH の Git が失敗するときは、ポートなしのホストを `allowedDomains` に足し（Bitbucket の `ssh.bitbucket.org` は別に足す）、鍵ファイルと `~/.ssh/config` を `allowRead` に足す。SSH エージェントのソケットは既定でブロックされるので、鍵ファイルを使う［A-2026-12-12-4］
+- `ssh`・`dig`・多くのデータベースクライアントはサンドボックスのプロキシを使わず、許可したホストにも届かない。`sandbox.excludedCommands` に足す。localhost のサーバーへは、macOS は `sandbox.network.allowLocalBinding`、Linux・WSL2 は `excludedCommands`［A-2026-12-12-4］
+- `.claude` の設定ファイル・`.mcp.json`・`.git/hooks`・`.git/config` などへの書き込みは、作業フォルダ内でも失敗しうる（`git config user.name` など）。その編集は Claude Code の外で行う［A-2026-12-12-2、A-2026-12-12-4］
 
 ### 権限ルールの書き方
 

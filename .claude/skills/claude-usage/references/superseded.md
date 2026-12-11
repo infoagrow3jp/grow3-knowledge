@@ -4,6 +4,10 @@ SKILL.md・details.md から外した行を、置き換わった日・置き換�
 
 | 置き換わった日 | 外した行 | 置き換え後の行 | 根拠ID |
 |---|---|---|---|
+| 2026-12-12 | サンドボックスが有効な `claude -p` では、…必要な場所は、実行するPCの `~/.claude/settings.json` の `sandbox.filesystem.allowRead` に足す（ツールによっては別の指定が要り、組織がこの設定を固定していることもある） | 同じ行の後半を、公式の「A command says you aren't logged in」の手順に従う、に変更。具体の手順は「Bash サンドボックス」の節へ | A-2026-12-12-16、A-2026-12-12-4 |
+| 2026-12-12 | サンドボックスのコマンドは、保存済みのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か `sandbox.credentials.preset`（まとめて） | 同じ行に「`preset` を `"none"` にして一覧ごと外す」を明記 | A-2026-12-12-2 |
+| 2026-12-12 | 読み込まれたかどうかは、セッション内の `/context all` の「Memory files」で確かめる | 新しいセッションの `/context all` の「Memory files」で確かめる | A-2026-12-12-21 |
+| 2026-12-12 | `claude -p` は、別のアカウント・別のAPIキーで作ったセッションの続きでは、実行の前に止まる（段階的に適用中）… | 同じ行に「止まるときのメッセージは `This session was started with` で始まる」を追記 | A-2026-12-12-17 |
 | 2026-12-11 | `--bare` は OAuth 資格情報とキーチェーンを読まない。認証は環境変数 `ANTHROPIC_API_KEY` か、`--settings` で渡す `apiKeyHelper` | `--bare` で Anthropic API を使う認証は `ANTHROPIC_API_KEY` か `apiKeyHelper`。claude.ai のログイン・Console のログイン・`CLAUDE_CODE_OAUTH_TOKEN` は使われない | A-2026-12-11-8 |
 | 2026-12-11 | 承認なしで動く範囲：…`bypassPermissions` は全部 | `bypassPermissions` は一部の例外を除いて全部 | A-2026-12-11-9 |
 | 2026-12-11 | どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` | 同じ行に `Dangerous rm operation not ruled out` のコマンドを加え、削除の2つは auto モードの分類器が判断するものを除くとした | A-2026-12-11-9 |
