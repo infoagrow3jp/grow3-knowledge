@@ -87,3 +87,8 @@
   query: "判断循環理論・SSR螺旋・モノサシ化（線と余白）の正本はどれか"
   searched: [INDEX.md, grow3-frameworks.md, grow3-support-os.md, 用語と関連.md, 資料の概要.csv, Obsidian/Grow3/04_Grow3運営/支援OS]
   result: fallback_used
+- date: 2026-12-11
+  type: fallback_used
+  query: "2026-09-03 自社WSの投影資料v25はどれか（v25の名のファイルは無く、資料の概要の題名と投影資料の本文の語で部長ゲーム版に当たった。v25であることは2026-12-11に本人から確認）"
+  searched: [資料の概要.csv, 読んでよい一覧.csv, Dropbox全体のファイル名, ㈱グロウスリー/ワークショップ20260903]
+  result: fallback_used
