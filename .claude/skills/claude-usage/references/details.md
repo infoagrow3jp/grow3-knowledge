@@ -368,6 +368,23 @@
 - ローカルのレビューは、リポジトリの既定ブランチの直下の `REVIEW.md` に従う〔v2.1.333以降〕［A-2026-11-30-13］
 - ローカルのレビューは、コミットした変更より上のフォルダにある `REVIEW.md` にも従う〔v2.1.334以降〕［A-2026-12-01-19］
 
+### /eval-builder
+
+- `/eval-builder` は、過去にバグを入れたPRを Git 履歴から集めたテストセットに `/code-review` を走らせ、見逃したバグを調べる。見逃しは `REVIEW.md` の規則で埋め、同じセットで再実行して効果を確かめる（公開ベータ）［A-2026-12-13-1］
+- 必要なもの：Claude のサブスクリプション（APIキーは非対応なので `ANTHROPIC_API_KEY` を外す）、v2.1.346 以降、テレメトリをオンのまま（`DISABLE_TELEMETRY` などで無効になる）、バグ修正かrevertを含む Git リポジトリの完全なクローン、セッションのモデルが Claude Opus 5 以外、ネイティブ Windows では Git Bash［A-2026-12-13-1］
+- テストセットは `.claude/code-review/eval/` に保存される。実行は利用量に数える。スコアを比べるときは、自動更新を止め、モデルとテストセットをそろえる［A-2026-12-13-1］
+- Approvals のカスタム分類器は `/eval-builder classifier <名前>` で試せる（`outputs` が `criteria` か `ordinal` の型のとき）［A-2026-12-13-1］
+
+### Managed Agents の limited サンドボックスからの Claude API 呼び出し
+
+- ネットワークが `limited` のクラウドサンドボックス内のコードが `api.anthropic.com` を呼ぶと、Claude API が一部の呼び出しを 400・403・404 で拒否する。2026年12月14日より前は「すでに失敗する」と表示された呼び出しだけが拒否され、そのほかは同日から段階的に拒否される。対象の呼び出しは、まだ通っていてもサンドボックスの外へ移す［A-2026-12-13-2、A-2026-12-13-4］
+- 別の組織のキーでは、Files API・Messages API・Models API などほとんどの呼び出しが失敗する（ファイルのアップロード・ダウンロードは 404）。どの組織のキーでも失敗するのは、フォールバッククレジットの利用、agents・sessions・environments・deployments の作成と更新、セッションイベントの送信、vault の認証情報の作成と更新、メモリストアの変更など［A-2026-12-13-4］
+- 失敗しない例：セッションの組織のキーによる、agents・sessions・environments・deployments の読み取り・アーカイブ、vault の作成・読み取り・更新・削除。マウントされたメモリストア（`/mnt/memory/`）の読み書きもそのまま使える［A-2026-12-13-4］
+- 移し方：セッション中に結果が要る呼び出しは、アプリ側で実行して入力を検証する狭いカスタムツールにする。セルフホストのワーカーは自分のインフラで動かす。そのほかは自分のPC・CI・サーバーから呼ぶ［A-2026-12-13-3］
+- 別の組織のキーを、セッションの組織のキーや access token に替えて通さない（ツールの設定・承認・予算が効かなくなる）。直すために `unrestricted` ネットワークへ切り替えない。`allowed_hosts` にホストを足しても直らない［A-2026-12-13-3、A-2026-12-13-5］
+- 見つけ方：`ANTHROPIC_API_KEY`・`sk-ant-`・`ANTHROPIC_AUTH_TOKEN`・`ANTHROPIC_ENVIRONMENT_KEY` などを、セッションが使うファイル・プロンプト・deployments・vault から検索する。キーの組織は、サンドボックスの外で API を呼び、応答ヘッダー `anthropic-organization-id` で調べる。`/v1/claude_code/routines/` へ送るトークンは試さない（有効なら実行が始まる）［A-2026-12-13-3］
+- エラーの文言：`Access restricted by network policy. Contact IT Administrator.`（403）、`Requests sent from a sandbox with restricted network access are not allowed to use this endpoint.`（400）など［A-2026-12-13-5］
+
 ### 作業フォルダの追加
 
 - `--add-dir` はファイルへのアクセスを足すだけで、そのフォルダの `.claude/` の設定の大半は読まれない（スキルなどは読まれる）［D-claude-code-cli-reference、D-claude-code-skills］
