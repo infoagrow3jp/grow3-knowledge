@@ -3,7 +3,7 @@ id: grow3-frameworks
 type: os
 status: canonical
 domain: [frameworks]
-metadata_source_hash: sha256:1a87489d36ff40d9aa02eaa00e16a103525c8306378cd8c362a05f6fd904fdcd
+metadata_source_hash: sha256:a85bbb0f8bdd8d7ba4cfdccd8f70d8ad70407161676cefecd8e7ad0caaf24186
 ---
 # Grow3 構造・フレーム収集
 
@@ -1366,7 +1366,7 @@ Grow3の強み（対話・仮説を立てる力）は共感と定義に直結。
 **応用場面**:
 - 経営者の壁打ち・事業の言語化（想いを9ブロックの仕組みに翻訳）
 - 経営チーム研修・チームビルディング（全員で1枚を描き、認識を揃える）
-- 自社（Grow3）モデルの点検：VP＝組織づくり、KP＝キャリアプランニング、CH＝ブログ/LP/ステップメール、R$＝研修・診断・顧問
+- 自社（Grow3）モデルの点検：VP＝組織づくり、KP＝研修の販路の会社、CH＝ブログ/LP/ステップメール、R$＝研修・診断・顧問
 - 人事制度設計の上流（人材＝KRがVPをどう支えるかで制度の目的を定める）
 
 **メモ**:
