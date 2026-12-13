@@ -15,8 +15,6 @@
 | [Grow3 支援OS（何を見るかの判断の型）](grow3-support-os.md) | os | draft | frameworks | 目的：Grow3のあらゆる支援（WS・研修・人事制度・組織診断・経営の見立て・顧問）を貫く「今、何を見るべきか」の判断の型を体系化する。 |
 | [Grow3 研修設計 実装テンプレート v1](grow3-training-design-implementation-templates.md) | — | — | — | OS本体（`grow3-training-design-os.md`）から分離した実装用テンプレート集。判断原則はOS本体、概念の正本は`grow3-fram… |
 | [Grow3 研修設計OS](grow3-training-design-os.md) | os | canonical | training | 目的：研修・ワークショップを「どう組み立てるか」の設計の型を体系化する。 |
-| [コーチング研修2026改定　意思決定ログ](コーチング研修2026改定_意思決定ログ.md) | — | — | — | 作成日：2026年7月4日　対象：2026年7月8日（水）実施回 |
-| [内部改善記録：コーチング研修（2026-07-08実施）](内部改善記録_コーチング研修_2026-07-08.md) | — | — | — | ※Grow3内部専用。クライアント向けレポートに転記しない。 |
 | [Claude Code サブエージェント4体制 導入手順](導入手順.md) | — | — | — | 設計原則：判断基準の正本はスキル側（grow3-judgment等）。各エージェントは |
 
 生成元: `scripts/knowledge_build.py build`　対象: `INDEX.md` の層
