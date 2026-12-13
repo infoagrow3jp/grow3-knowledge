@@ -19,3 +19,4 @@ _redesign_slides.py
 
 # このPCだけのClaudeの設定（公開しない）
 .claude/settings.local.json
+clients/
