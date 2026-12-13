@@ -71,7 +71,7 @@ MFの仕組みのプログラムや設定（投資分析OS・株価の蓄積・�
 Hermesのスキルから起動する観測ハブの異常対応のClaude Codeは、commit・pushをしない。公開リポジトリの変更が要るときは `観測ハブデータ\logs\公開の変更案_*.md` に案が残るので、既存の承認経路（Claude Codeのセッションで小林さんの承認を得る）で反映する。
 
 ## 研修設計からPowerPointを作る依頼（スライド部品庫）
-「この研修設計でPowerPointにして」などの依頼は、`~\Dropbox\スライド部品庫`
+「この研修設計でPowerPointにして」などの依頼は、`~\Dropbox\grow3-knowledge_workspace\研修開発\スライド部品庫`
 の README「通常制作モードと開発・検証モード」を先に読み、通常制作モードで進める
 （検品の範囲、`pipeline.py reviewed`、レビューの係の人数、見せる指摘の数は README に従う）。
 部品MD・レシピがある研修（`研修開発\_package`）は、`_package\tools\README.md` の手順に従う。
