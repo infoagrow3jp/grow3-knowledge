@@ -93,7 +93,7 @@ description: >-
    研修タイプを判定する（軸を機械的に適用しない）。
 2. **参加型・行動変容型**の場合：`.claude/skills/coaching-training/SKILL.md`
    の参加型研修3軸を使う。
-3. **知識習得型・短時間講義型**の場合：`training-review.md` の一般5軸を使う。
+3. **説明が中心の短い場**（法改正の解説、制度の説明など）の場合：`training-review.md` の一般5軸を使う。
 4. 案件固有の採点軸が指定されている場合は、それを追加して使う。
 
 なお `coaching-training/SKILL.md` には二つの役割がある。混同しない。
