@@ -27,11 +27,14 @@
 - `--input-format stream-json` を使うプログラムが標準入力と標準出力の両方を閉じると、バックグラウンドのコマンドと Monitor の監視が `Nothing reads the output any more` を標準エラーに出して止まりうる。完了させるには、実行が終了するまで標準出力を読み続ける［A-2026-12-06-1］
 - `--max-budget-usd` の上限に達すると、残りのバックグラウンド作業は待たずに止められる［A-2026-12-06-1］
 - 時間制限が10分を超えるコマンドが `claude -p`・Agent SDK・クラウドセッションで途中で止められるときは、v2.1.346 以降へ更新する［A-2026-12-11-16］
+- v2.1.347 で、ゲートウェイやクラウドのプロキシが新しいベータヘッダーを403で拒否して新しいモデルの全メッセージが失敗するときや、短いネットワーク断の後に一部の HTTP MCP サーバーのツールが消えるときは、v2.1.348 以降へ更新する［A-2026-12-15-11］
+- `~/.claude.json` が壊れているとき、`CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP` を設定すると、`claude -p` は終了せず直近の正常なバックアップから復元する〔v2.1.348以降〕［A-2026-12-15-11］
 - SIGTERM で止めると終了コード143で、進行中のターンは未完のまま残る。ターンを終わらせたいときは SIGINT を先に送る［D-claude-code-headless］
 - セッションを保存しないときは `--no-session-persistence`（`-p` 専用。再開できなくなる）［D-claude-code-cli-reference］
 - `claude auth login` は、claude.ai のログインを保存できなかったとき、終了コード1で終わり、確かめる点（残っているロックファイル、ディスクの空きなど）を出す［A-2026-11-24-52］
 - `claude auth status` はJSONで認証状態を返し、ログインしていれば終了コード0、していなければ1。`loginExpiresAt` は保存済みログインの有効期限の見込み日か `null`〔v2.1.318以降〕［A-2026-11-20-9］
 - `claude -p` は、別のアカウント・別のAPIキーで作ったセッションの続きでは、実行の前に止まる（段階的に適用中）。続けるときは `--allow-account-switch` を付けるか `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` を設定する〔v2.1.341以降〕。止まるときのメッセージは `This session was started with` で始まる［A-2026-12-09-23、A-2026-12-12-17］
+- `claude -p` は、Claude のサブスクリプション（契約プラン）で使ったチャットを Console の APIキーで続けようとすると、実行の前に止まる。続けるときは `--fork-session` か `--allow-account-switch` を付ける〔v2.1.348以降〕［A-2026-12-15-11］
 - 無人実行の前に決めること：完了の条件、自分で確認する手段、触ってよい範囲、止める条件、結果の行き先と承認者［D-claude-code-best-practices］
 
 ### Claude API（Messages API）
@@ -157,6 +160,8 @@
 - `migrations/` の編集を `PreToolUse` フックで止めるときは、一部のシェルコマンドも止められるよう `Edit(./migrations/**)` の deny ルールを足す。`sed -i` などで変えたファイルも整形するには、作業ツリーの変更を調べるフックを足す［A-2026-12-11-14］
 - フックのイベント `PreSkillShellCommand` は、スキルやコマンドが読み込まれるときのインラインのシェルコマンドを拒否できる〔v2.1.332以降〕。v2.1.331 以前では、設定ファイルにこの名前があると起動時にダイアログが開く［A-2026-11-24-52］
 - ターンが中断されたときに動くフックのイベント `Interrupt` は、止めたのが人・別のセッション・システムのどれかを伝える〔v2.1.335以降〕［A-2026-12-02-35］
+- `UserPromptSubmit` フックの入力の `attachments` に、指示と一緒に送った画像と文書が入る（画像はファイルパス付き）〔v2.1.348以降〕［A-2026-12-15-11］
+- 自動メモリの `MEMORY.md` は、厳密に従う指示としては Claude に渡されない。厳密に守らせたい決まりは CLAUDE.md に書く〔v2.1.348以降〕［A-2026-12-15-11］
 - システムプロンプトの水準で効かせたい指示は `--append-system-prompt` で渡す［D-claude-code-memory］
 - プロジェクト直下の CLAUDE.md は、圧縮（compact）の後に読み直される。会話の中だけで伝えた指示は残らない［D-claude-code-memory］
 - `--add-dir` で足したフォルダの CLAUDE.md は、既定では読まれない（`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` で読む）［D-claude-code-memory］
@@ -182,6 +187,7 @@
 - 呼び出された本文は会話に残り続け、後のターンで読み直されない。作業全体に効かせたい指示は「編集のたびに〜する」のように書く［D-claude-code-skills］
 - `paths` は、スキルを自動で起動させるファイルのglob（カンマ区切りかYAMLの配列）。基準は作業ディレクトリで、その外のファイルには当たらない。主会話では、同じGit worktree内のサブディレクトリへ `cd` しても、主たる作業ディレクトリが基準のまま［A-2026-11-20-13］
 - 新しいスキルが一覧に出ないときは `/reload-skills` を実行する［A-2026-11-20-13］
+- `claude -p` とパイプ実行では、パイプで渡した引数（単純な1語を超えるもの）を使うスキル・コマンドの `!` 行の実行は Claude に任される。信頼できる引数は指示文で渡す〔v2.1.348以降〕［A-2026-12-15-11］
 - 圧縮の後は、各スキルの先頭5,000トークンだけが残る（合計25,000トークンまで）。大事な指示を SKILL.md の上のほうに置く［D-claude-code-skills］
 - 本文は短くする。長い資料は同じフォルダの別ファイルに置き、SKILL.md から参照する［D-claude-code-skills］
 - スキルが多いと、一覧の説明が削られる（一覧の予算は文脈の1%）。起動しないときは、説明に利用者が言いそうな語が入っているかを確かめる［D-claude-code-skills］
@@ -280,13 +286,14 @@
 - `--permission-prompts none` は1回の実行だけに効く。以後の実行でも効かせるときは、設定の `permissions.denyInsteadOfPrompting` を `true` にする［D-claude-code-headless］
 - 拒否された呼び出しは、`stream-json` では `permission_denied` のメッセージと、最後の結果の `permission_denials` に出る［D-claude-code-headless］
 - 承認を外部のツールに任せるときは `--permission-prompt-tool mcp__<サーバー>__<ツール>`［D-claude-code-cli-reference］
-- `bypassPermissions`（`--dangerously-skip-permissions`）は、隔離したコンテナ・VMの中だけで使う。Linux と macOS では、root や `sudo` での起動は拒否される［D-claude-code-permission-modes］
+- `bypassPermissions`（`--dangerously-skip-permissions`）は、隔離したコンテナ・VMの中だけで使う。Linux と macOS では、root や `sudo` でこのモードを始めることも、切り替えに許可することも拒否されるので、root でないユーザーで起動し直す［A-2026-12-16-33］
 - `bypassPermissions` でも deny ルールは効く。allow ルールは効果がない［D-claude-code-permission-modes］
 - `--restricted` を付けた起動では `bypassPermissions` が拒否され、`Error: bypassPermissions not supported in restricted mode` になる。`--dangerously-skip-permissions` など有効にしている指定を外すか、`--restricted` なしで起動する〔v2.1.248以降〕［A-2026-11-19-10］
 - auto モードでは、サーバー側の分類器の審査のもとで、作業ツリーがきれいな状態の `git reset --hard` が止められることがある。止められた後は分類器がきれいな状態を見て、Claude の再試行を許可できる［A-2026-11-19-10］
 - auto モードの分類器は、Agent ツールで起こしたサブエージェントの作業を3か所で確認する。エージェントチームのチームメイト以外のサブエージェントが終わると、親が読む前にその作業と最終報告を審査する。指摘や審査の拒否があっても報告は警告つきで届き、分類器が使えないときは確認を促す注記つきで届く［A-2026-11-22-1］
 - `web-fetch` サブエージェントは、`WebFetch(domain:...)` の許可ルールか事前承認ドメインがタスク内の全URLを覆うとき、最初の2つの確認を省けることがある。その場合は `dontAsk` モードで始まり、承認が要る別の取得は拒否される。3つ目の確認は残る［A-2026-11-22-1］
-- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない［A-2026-12-11-9］
+- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）、MCP イベント（ベータ）の購読。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない［A-2026-12-11-9、A-2026-12-16-33］
+- MCP イベントの購読は、`dontAsk` では allow ルールや `PreToolUse` フックでも承認できない［A-2026-12-16-33］
 - Google Drive・Gmail・Microsoft 365 以外のコネクタへ、手元のPCからファイルを送る最初の1回は、`bypassPermissions` を含むどのモードでも自動承認されない。`dontAsk` では allow ルールや `PreToolUse` フックでも承認できず、auto モードでは分類器が許可しても、許可ルールが当たっていても、確認が出る［A-2026-12-07-1］
 - 権限ルールは Claude Code が強制する。指示文や CLAUDE.md に書いても、許可・禁止は変わらない［D-claude-code-permissions］
 - 組み込みの読み取り専用 Bash コマンド（`ls`・`cat`・`grep`・`find`・`git` の読み取り形など）は、作業フォルダ内のパスでは確認なしで動く。作業フォルダの外のパスでは多くが確認を求める。確認を出させるには ask ルールを足す［A-2026-12-12-19］
@@ -295,6 +302,7 @@
 - PowerShell のルールも Bash のルールと同じく、セキュリティの境界ではない［A-2026-12-12-19］
 - macOS・Linux・WSL では、ホームフォルダ・ディスク全体・最上位のシステムフォルダの `rm` を、スクリプトの中でも拒否する確認が入った。セルフホストランナーと、一時的な設定フォルダを使う実行には効かない〔v2.1.347以降〕［A-2026-12-14-2］
 - Claude が auto モードに止められた操作で作業を終えたとき、その操作を許可する確認が出る。端末のコマンドは `ctrl+x y` で常に許可、`ctrl+x o` で1回だけ許可する〔v2.1.347以降〕［A-2026-12-14-2］
+- Windows では、Git Bash のコマンドに直接書いたホームフォルダの `rm` は拒否される。スクリプト内・`bash -c`・PowerShell は対象外〔v2.1.348以降〕［A-2026-12-15-11］
 - 作業フォルダ外の読み取りの確認（`permissions.blockReadsOutsideWorkingDirectories`、v2.1.257以降）について、ユーザー設定・管理設定・`--settings` で `sandbox.autoAllowBashIfSandboxed` をオンにしていると、auto モードは、そのようなサンドボックスで動く認識済みの読み取りコマンドの確認を省き、代わりに分類器が審査する。作業フォルダの外へ出るシンボリックリンクを指すコマンドは確認が出る［A-2026-12-12-18］
 
 ### Bash サンドボックス
@@ -370,6 +378,7 @@
 
 - ローカルのレビューは、リポジトリの既定ブランチの直下の `REVIEW.md` に従う〔v2.1.333以降〕［A-2026-11-30-13］
 - ローカルのレビューは、コミットした変更より上のフォルダにある `REVIEW.md` にも従う〔v2.1.334以降〕［A-2026-12-01-19］
+- 端末とクラウドの `/code-review` は、Opus 5.5 と Fable で effort が `max` 未満のとき、見逃したバグを探すことに絞り、軽微な指摘を隠す。表示するには `--include-nits` か `--include-pre-existing` を付ける〔v2.1.348以降〕［A-2026-12-15-11］
 
 ### /eval-builder
 
@@ -380,13 +389,18 @@
 
 ### Managed Agents の limited サンドボックスからの Claude API 呼び出し
 
-- ネットワークが `limited` のクラウドサンドボックス内のコードが `api.anthropic.com` を呼ぶと、Claude API が一部の呼び出しを 400・403・404 で拒否する。2026年12月14日より前は「すでに失敗する」と表示された呼び出しだけが拒否され、そのほかは同日から段階的に拒否される。対象の呼び出しは、まだ通っていてもサンドボックスの外へ移す［A-2026-12-13-2、A-2026-12-13-4］
+- ネットワークが `limited` のクラウドサンドボックス内のコードが `api.anthropic.com` を呼ぶと、Claude API が一部の呼び出しを 400・403・404 で拒否する。拒否は段階的に広がっているので、対象の呼び出しは、まだ通っていてもサンドボックスの外へ移す［A-2026-12-13-2、A-2026-12-13-4、A-2026-12-15-10］
 - 別の組織のキーでは、Files API・Messages API・Models API などほとんどの呼び出しが失敗する（ファイルのアップロード・ダウンロードは 404）。どの組織のキーでも失敗するのは、フォールバッククレジットの利用、agents・sessions・environments・deployments の作成と更新、セッションイベントの送信、vault の認証情報の作成と更新、メモリストアの変更など［A-2026-12-13-4］
 - 失敗しない例：セッションの組織のキーによる、agents・sessions・environments・deployments の読み取り・アーカイブ、vault の作成・読み取り・更新・削除。マウントされたメモリストア（`/mnt/memory/`）の読み書きもそのまま使える［A-2026-12-13-4］
 - 移し方：セッション中に結果が要る呼び出しは、アプリ側で実行して入力を検証する狭いカスタムツールにする。セルフホストのワーカーは自分のインフラで動かす。そのほかは自分のPC・CI・サーバーから呼ぶ［A-2026-12-13-3］
 - 別の組織のキーを、セッションの組織のキーや access token に替えて通さない（ツールの設定・承認・予算が効かなくなる）。直すために `unrestricted` ネットワークへ切り替えない。`allowed_hosts` にホストを足しても直らない［A-2026-12-13-3、A-2026-12-13-5］
 - 見つけ方：`ANTHROPIC_API_KEY`・`sk-ant-`・`ANTHROPIC_AUTH_TOKEN`・`ANTHROPIC_ENVIRONMENT_KEY` などを、セッションが使うファイル・プロンプト・deployments・vault から検索する。キーの組織は、サンドボックスの外で API を呼び、応答ヘッダー `anthropic-organization-id` で調べる。`/v1/claude_code/routines/` へ送るトークンは試さない（有効なら実行が始まる）［A-2026-12-13-3］
 - エラーの文言：`Access restricted by network policy. Contact IT Administrator.`（403）、`Requests sent from a sandbox with restricted network access are not allowed to use this endpoint.`（400）など［A-2026-12-13-5］
+
+### Terraform プロバイダー
+
+- `terraform-provider-anthropic` 0.2.0 では、`effort`・`permission_policy` などの引数・属性はオブジェクトで書く（例：`effort = { high = {} }`）。文字列で設定すると `terraform plan` が止まる［A-2026-12-15-8］
+- 文字列との比較はエラーにならず、リソースの変更・破棄・作成を計画しうる。`permission_policy` のない `agent_toolset_20260401` は `always_allow` に緩む更新が出ることがある。apply の前にプロバイダーの変更履歴の手順を行い、plan を読む［A-2026-12-15-8］
 
 ### 作業フォルダの追加
 
