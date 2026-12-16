@@ -5,7 +5,7 @@
 ### Claude Code CLI（非対話実行）
 
 - 基本形は `claude -p "指示"`（`--print` も同じ）。標準入力も読むので `cat file | claude -p "指示"` の形で渡せる［D-claude-code-headless、D-claude-code-cli-reference］
-- 成功は終了コード0、失敗は0以外。不正なフラグは実行前に標準エラーへ、実行中の失敗（認証なし等）は結果として標準出力へ出る［D-claude-code-headless］
+- 成功は終了コード0、失敗は0以外。不正なフラグは実行前に標準エラーへ出る。認証なしのような実行中の失敗の一部は、結果として標準出力へ出る［A-2026-12-17-63］
 - 標準入力は10MBまで。超えるとエラーで終了するので、内容をファイルに書いてパスを指示に書く［D-claude-code-headless］
 - `-p` と併用できないフラグがある。`--bg` は拒否される。`--cloud` も、作業の説明を付けると拒否される［A-2026-11-24-39、D-claude-code-cli-reference］
 - `--output-format` は `text`（既定）・`json`・`stream-json` の3つ［D-claude-code-headless］
@@ -42,6 +42,7 @@
 - 最小のリクエストは `/v1/messages` へのPOSTで、本文に `model`・`max_tokens`・`messages`（`role` と `content` の配列）を送る［D-platform-working-with-messages］
 - APIキーは `Authorization: Bearer <キー>` か旧式の `x-api-key` ヘッダーのどちらか片方で送る。ほかに `anthropic-version`・`content-type: application/json` を送る［A-2026-12-01-2、D-platform-working-with-messages］
 - 組織スコープのキーは、Claude API の各リクエストに `anthropic-workspace-id` ヘッダーが必須（ないと400 `invalid_request_error`）。1つのワークスペースに限ったキーでは省ける（付けるならそのキー自身のワークスペース）［A-2026-12-01-2］
+- Rust から呼ぶ公式 SDK（公開ベータ）は `cargo add anthropic` で入れる。型付きのリクエストと応答、ストリーミング、構造化出力、再試行などに対応する。1.0 までは、マイナー版でも破壊的変更が入りうる［A-2026-12-16-37］
 - APIキーの有効期限は作成時に選び、後から変えられない。失効したキーのリクエストは401 `authentication_error` になる。再び有効にはできないので、新しいキーを作る［A-2026-07-08-4、A-2026-12-01-2］
 - `anthropic-version` ヘッダーは必須。SDK は自動で付ける。最新は `2026-10-21` で、最新版の利用が推奨されている［D-platform-api-versioning］
 - APIバージョンの履歴は `2026-10-21`・`2023-06-01`・`2023-01-01`［D-platform-api-versioning］
@@ -79,6 +80,7 @@
 - `opus`・`sonnet` が100万トークンの窓を既定で持たない環境で両方に窓を求めるときは、モデルを `opusplan[1m]` にする［A-2026-11-20-6］
 - モデル指定の優先順は、セッション中の `/model`、起動時の `--model`、環境変数 `ANTHROPIC_MODEL`、設定ファイルの `model`、`ANTHROPIC_DEFAULT_MODEL` の順［D-claude-code-model-config］
 - `--model` と `ANTHROPIC_MODEL` は、起動したそのセッションだけに効く［D-claude-code-model-config］
+- 保存したログインがない端末（CI ランナーなど）で `claude setup-token` のトークンを使うと、既定のモデルは Sonnet 5.5 になる。ほかのモデルを使うときは指定する［A-2026-12-17-71］
 - 必要バージョン：Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降［D-claude-code-model-config］
 - `--effort` は `low`・`medium`・`high`・`xhigh`・`max`・`ultracode`。使える段階はモデルによる。対応しない段階を指定すると、それ以下で対応する最高の段階になる［D-claude-code-cli-reference、D-claude-code-model-config］
 - `--effort ultracode` は `xhigh` に加えてワークフローの自動編成をオンにする〔v2.1.203以降〕［D-claude-code-model-config］
@@ -153,6 +155,11 @@
 - 2つの指示が矛盾すると、どちらが採られるかは決まらない。古い指示・矛盾する指示は消す［D-claude-code-memory］
 - `@パス` で他のファイルを取り込める（最大4段）。取り込んだファイルも一緒に読まれるので、文脈の量は減らない［D-claude-code-memory］
 - 特定の時点で必ず実行させたいこと（コミット前、編集後など）はフックにする［D-claude-code-memory、D-claude-code-best-practices］
+- `CLAUDE_CONFIG_DIR` を設定すると、個人の指示はそのフォルダの `CLAUDE.md` と `rules/` に置く。v2.1.347 以降は `~/.claude` の指示ファイルが読まれなくなることがある。既存の `CLAUDE.md` を読ませ続けるには `$CLAUDE_CONFIG_DIR/CLAUDE.md` に `@~/.claude/CLAUDE.md` を書く［A-2026-12-17-68］
+- Windows の `@パス` の取り込みはスラッシュ区切りで書く。バックスラッシュでフォルダを区切ると読み込まれない［A-2026-12-17-68］
+- 起動時に読む CLAUDE.md・ルール・取り込みが大きすぎるときの警告は、端末では `/status` に出る［A-2026-12-17-68］
+- `Stop` フックで確認を強制するときは、失敗を終了コード2で返し、内容を標準エラーに出す。終了コード1などはフックの故障とみなされ、Claude はそのまま終える［A-2026-12-16-48］
+- 絶対に守らせる決まりの強制は deny ルールやフックで行い、CLAUDE.md には説明の平易な1文を添える（auto モードがその文を読む）［A-2026-12-16-48］
 - 確実に強制するフックは `command`・`http`・`mcp_tool` の種類にする。`prompt`・`agent` のフックは別のモデルが判断するので確定的でない［A-2026-11-20-7］
 - フック自体が失敗・タイムアウトしたときも操作を止めたいときは `onFailure: "block"` を足す。`mcp_tool` のフックでの指定は v2.1.328 以降［A-2026-11-20-7、A-2026-11-18-1］
 - `PreToolUse` フックで標準入力のJSONを `jq` で読むスクリプトは、読めなかったときに終了コード2で呼び出しを止める。公式の例は `jq -er '.tool_input.command // ""'` で読み、失敗したら `exit 2`。コマンドがないときは空文字になり、呼び出しは止めない［A-2026-12-10-103］
@@ -207,7 +214,10 @@
 - 変数の有無にかかわらず取り込まない端末のセッションの例：`CLAUDE_CODE_OAUTH_TOKEN` だけで `~/.claude.json` にアカウントがない、claude.ai の資格情報がない（APIキーだけなど）、Claude apps gateway、サードパーティのプロバイダー、`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` を設定［A-2026-11-29-4］
 - `--bare`・`--safe-mode`、管理設定でスキルをプラグイン由来に限定したセッション、`user` を含まない `--setting-sources` でも取り込まない［A-2026-11-29-4］
 - 端末・VS Code・クラウドのセッションでは、claude.ai から取り込んだスキルの `!` コマンドが、通常の権限確認のもとで実行されうる。端末と VS Code で止めるときは設定 `disableSkillShellExecution` をオンにする（自分のスキルとプラグインの `!` コマンドも止まる）［A-2026-12-03-8、A-2026-12-04-12］
-- 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。組み込みスキルと同名のスキルは、Claude Code が予約している名前でない限り、組み込みのコマンドを置き換えるが別名は置き換えない（例：プロジェクトの `doctor` スキルは `/doctor` を置き換え、別名 `/checkup` は組み込みのスキルを動かす）。自分のスキルが読み込まれたかは、端末のセッションの `/skills`（組み込みのスキルは出ない）で確かめる［A-2026-11-24-43、A-2026-11-24-16、A-2026-12-02-28］
+- 名前が `ship`・`ship-local`・`steward` のスキル・コマンドは、`/ship` が使える環境では読み込まれず、組み込みの `/ship`・`/steward` が使われる。組み込みスキルと同名のスキルは、Claude Code が予約している名前でない限り、組み込みのコマンドを置き換えうるが別名は置き換えない（例：プロジェクトの `doctor` スキルは `/doctor` を置き換え、別名 `/checkup` は組み込みのスキルを動かす）。自分のスキルが読み込まれたかは、端末のセッションの `/skills`（組み込みのスキルは出ない）で確かめる［A-2026-11-24-43、A-2026-11-24-16、A-2026-12-02-28、A-2026-12-17-69］
+- claude.ai から同期したスキルが組み込みやローカルのコマンドと同名のとき、同期したほうは `/anthropic-skills:pdf` のような完全な名前で呼ぶ。`/名前` はもう一方を動かすことがある［A-2026-12-17-69］
+- `permissions.additionalDirectories` のフォルダのスキル・コマンド・サブエージェントを読ませるには、プロジェクトの `.claude/settings.local.json` にそのフォルダを書き、そのフォルダとプロジェクトを信頼する〔v2.1.349以降〕。Git リポジトリでないか、このファイルを Git が追跡したことがあるときは `--add-dir` で渡す［A-2026-12-17-66］
+- `context: fork` のスキルが、`-p` や SDK で最後の本文でなく `Skill execution completed` などを返すときは、v2.1.349 以降へ更新する［A-2026-12-16-44］
 
 ### サブエージェント
 
@@ -228,6 +238,7 @@
 - サブエージェントのシステムプロンプトは、定義の本文と環境情報だけで、Claude Code 本体のシステムプロンプトは入らない［D-claude-code-sub-agents］
 - CLAUDE.md の階層は、サブエージェントにも読み込まれる（組み込みの Explore と Plan は読まない。`omitClaudeMd: true` で外せる〔v2.1.271以降〕）［D-claude-code-sub-agents］
 - 非対話実行では、`--append-subagent-system-prompt` ですべてのサブエージェントのシステムプロンプトに文を足せる〔v2.1.205以降〕［D-claude-code-sub-agents、D-claude-code-cli-reference］
+- 1セッションで同時に動くサブエージェントの既定の上限は64（メモリ4GB以下では32）。`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` で変える〔v2.1.349以降〕［A-2026-12-16-44］
 - `claude -p` とSDKでは、サブエージェントが起こしたサブエージェントのうち、待つのは前景のものだけ。背景のものは、起こした側より長引けば主会話へ報告する［A-2026-11-20-5］
 - 同じ作業をサブエージェントに渡しても、答えは良くならない。使いどころは、並列の作業、出力の多い作業の切り離し、経緯を見ていない目でのレビュー［D-claude-code-best-practices］
 
@@ -292,24 +303,31 @@
 - auto モードでは、サーバー側の分類器の審査のもとで、作業ツリーがきれいな状態の `git reset --hard` が止められることがある。止められた後は分類器がきれいな状態を見て、Claude の再試行を許可できる［A-2026-11-19-10］
 - auto モードの分類器は、Agent ツールで起こしたサブエージェントの作業を3か所で確認する。エージェントチームのチームメイト以外のサブエージェントが終わると、親が読む前にその作業と最終報告を審査する。指摘や審査の拒否があっても報告は警告つきで届き、分類器が使えないときは確認を促す注記つきで届く［A-2026-11-22-1］
 - `web-fetch` サブエージェントは、`WebFetch(domain:...)` の許可ルールか事前承認ドメインがタスク内の全URLを覆うとき、最初の2つの確認を省けることがある。その場合は `dontAsk` モードで始まり、承認が要る別の取得は拒否される。3つ目の確認は残る［A-2026-11-22-1］
-- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）、MCP イベント（ベータ）の購読。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない［A-2026-12-11-9、A-2026-12-16-33］
+- どのモードでも自動承認されないもの：明示の ask ルールに当たるツール、`AskUserQuestion`、重要なパスへの `rm`・`rmdir` と `Dangerous rm operation not ruled out` と判定された Bash コマンド（この2つは、auto モードの分類器が判断するものを除く）、MCP イベント（ベータ）の購読。重要なパスの削除は、allow ルールや `PreToolUse` フックの `"allow"` では承認できない。サンドボックスの auto-allow は、インラインスクリプト内の一部の削除を承認しうる［A-2026-12-11-9、A-2026-12-16-33、A-2026-12-17-65］
 - MCP イベントの購読は、`dontAsk` では allow ルールや `PreToolUse` フックでも承認できない［A-2026-12-16-33］
 - Google Drive・Gmail・Microsoft 365 以外のコネクタへ、手元のPCからファイルを送る最初の1回は、`bypassPermissions` を含むどのモードでも自動承認されない。`dontAsk` では allow ルールや `PreToolUse` フックでも承認できず、auto モードでは分類器が許可しても、許可ルールが当たっていても、確認が出る［A-2026-12-07-1］
 - 権限ルールは Claude Code が強制する。指示文や CLAUDE.md に書いても、許可・禁止は変わらない［D-claude-code-permissions］
 - 組み込みの読み取り専用 Bash コマンド（`ls`・`cat`・`grep`・`find`・`git` の読み取り形など）は、作業フォルダ内のパスでは確認なしで動く。作業フォルダの外のパスでは多くが確認を求める。確認を出させるには ask ルールを足す［A-2026-12-12-19］
 - 別のリポジトリへ `cd` した後の `git status` などは確認が出ることがある〔v2.1.325以降〕。`permissions.additionalDirectories` に足しても止まらない［A-2026-12-12-19］
 - `--allowedTools` に書かなくても、読み取り専用コマンド（`git diff --staged` など）は動く。コミットの例では `git commit` の規則だけを書いている［A-2026-12-12-16、A-2026-12-12-19］
+- リポジトリの中のフォルダだけを信頼している場合、auto モード以外では `git status`・`diff`・`log` が確認を求める。リポジトリの最上位フォルダを信頼する（ホームがリポジトリのときは `--add-dir ~`）〔v2.1.349以降〕［A-2026-12-16-44］
 - PowerShell のルールも Bash のルールと同じく、セキュリティの境界ではない［A-2026-12-12-19］
 - macOS・Linux・WSL では、ホームフォルダ・ディスク全体・最上位のシステムフォルダの `rm` を、スクリプトの中でも拒否する確認が入った。セルフホストランナーと、一時的な設定フォルダを使う実行には効かない〔v2.1.347以降〕［A-2026-12-14-2］
 - Claude が auto モードに止められた操作で作業を終えたとき、その操作を許可する確認が出る。端末のコマンドは `ctrl+x y` で常に許可、`ctrl+x o` で1回だけ許可する〔v2.1.347以降〕［A-2026-12-14-2］
 - Windows では、Git Bash のコマンドに直接書いたホームフォルダの `rm` は拒否される。スクリプト内・`bash -c`・PowerShell は対象外〔v2.1.348以降〕［A-2026-12-15-11］
-- 作業フォルダ外の読み取りの確認（`permissions.blockReadsOutsideWorkingDirectories`、v2.1.257以降）について、ユーザー設定・管理設定・`--settings` で `sandbox.autoAllowBashIfSandboxed` をオンにしていると、auto モードは、そのようなサンドボックスで動く認識済みの読み取りコマンドの確認を省き、代わりに分類器が審査する。作業フォルダの外へ出るシンボリックリンクを指すコマンドは確認が出る［A-2026-12-12-18］
+- `permissions.blockReadsOutsideWorkingDirectories`（v2.1.257以降）がオンのとき、`cat` などの認識済みの読み取りコマンドは `bypassPermissions` でも確認が出る。サンドボックス外の再試行も確認が出ることがある［A-2026-12-17-65］
+- 上の確認は、auto モードで Anthropic API に直接つなぎサーバー側の審査があるときは、分類器が審査する（サンドボックス外の再試行を除く）［A-2026-12-17-65］
+- クラウド・ゲートウェイやプロキシ・審査なしの auto モードでは、ほかのモードと同じく確認が出る。ユーザー設定・管理設定・`--settings` で `sandbox.autoAllowBashIfSandboxed` をオンにしていると、読み取り禁止を強制するサンドボックスで動く認識済みの読み取りコマンドは分類器が審査する（作業フォルダの外へ出るシンボリックリンクを指すコマンドは確認が出る）［A-2026-12-17-65］
+- 上の設定がオンでも、auto モードと plan モードは通常のシェルコマンドでは確認を出さず、auto モードでは分類器が判断する。`Read` は作業フォルダ外を拒否する〔v2.1.349以降〕［A-2026-12-16-44］
 
 ### Bash サンドボックス
 
 - 対象は macOS・Linux・WSL2。Linux・WSL2 は `bubblewrap` と `socat` が要る。ネイティブ Windows では使えない［A-2026-12-12-3］
 - サンドボックスのモードは2つ。通常の権限（既定）と auto-allow（`sandbox.enabled` と `sandbox.autoAllowBashIfSandboxed` を `true`）。auto-allow は、auto モードのコマンドを承認しない（分類器が審査する）〔v2.1.345以降〕［A-2026-12-12-3］
-- auto-allow でも確認が出るもの：deny・ask ルールに当たるコマンド、`FOO=bar npm test` のように変数を先に置くコマンド、Monitor・PowerShell、plan・auto モード、重要なパスへの `rm`・`rmdir`［A-2026-12-12-2］
+- auto-allow でも確認が出るもの：deny・ask ルールに当たるコマンド、`FOO=bar npm test` のように変数を先に置くコマンド、PowerShell、plan・auto モード、重要なパスへの `rm`・`rmdir`（plan モードの外では、インラインスクリプト内の一部の削除は確認なしで承認されうる。auto モードは v2.1.345 以降は対象外）［A-2026-12-12-2、A-2026-12-17-65］
+- サンドボックスで動く Monitor は Bash の権限ルールに従う（一部の場合は確認が出る）〔v2.1.349以降〕［A-2026-12-16-44］
+- macOS・Linux のサンドボックスは、シェルの起動ファイルを空のフォルダで実行する。プロジェクト内だけのエイリアスや関数は読み込まれない。Claude Desktop の変数も読み込まれないので、設定の `env` に書く〔v2.1.349以降〕［A-2026-12-16-44］
+- シェルが `.zshenv` のような起動ファイルを毎回読む場合、変数を設定する Bash コマンドをサンドボックス外で動かす前に確認が出て、`claude -p` では拒否される〔v2.1.349以降〕［A-2026-12-16-44］
 - サンドボックスが起動できないと、既定ではコマンドがサンドボックスなしで動く。起動を拒否させるには `sandbox.failIfUnavailable` を `true` にする［A-2026-12-12-3］
 - サンドボックス外での再試行を止めるには `sandbox.allowUnsandboxedCommands` を `false`（`/sandbox` の Strict sandbox mode）にする［A-2026-12-12-3］
 - 許可していないホストは、権限モードが決める。`dontAsk` はブロック、`bypassPermissions` は確認なしで接続する。確認なしで拒否するには `sandbox.network.strictAllowlist` を `true` にする。許可するホストは `sandbox.network.allowedDomains` に書く［A-2026-12-12-2、A-2026-12-12-3］
@@ -343,7 +361,7 @@
 - MCPサーバーを渡したものだけにするときは `--strict-mcp-config --mcp-config <ファイル>`［D-claude-code-cli-reference］
 - `--restricted` は評価ハーネス向けで、WebFetch と、コマンドやコードを実行する組み込みツールを外す（残すツールは `--tools` に個別に書く）。フラグで渡したフック・プラグイン・MCPサーバーは、なおコマンドを実行できる〔v2.1.248以降〕［A-2026-11-29-2］
 - `--restricted` では、組み込みのファイルツールは作業フォルダと Claude Code 自身の一部のファイルに限られる。読む設定は管理設定と `--settings` だけで、`bypassPermissions` と新しいクラウドセッションは拒否される［A-2026-11-29-2］
-- `-p` に `--mcp-config` を付けると、最初のターンの前にサーバーの接続を待つ（既定で最大30秒）。検証に落ちた項目は飛ばされ、実行は続く。`stream-json` の `system/init` の `mcp_servers` と `mcp_server_errors` で確かめる［D-claude-code-headless］
+- `-p` に `--mcp-config` を付けると、最初のターンの前にサーバーの接続を待つ（既定で最大30秒）。ツール一覧がキャッシュ済みのリモートサーバーは待たず、`system/init` で `pending` と出る。検証に落ちた項目は飛ばされ、実行は続く。`stream-json` の `system/init` の `mcp_servers` と `mcp_server_errors` で確かめる［A-2026-12-17-63、A-2026-12-17-64］
 
 ### 出力形式
 
@@ -352,6 +370,7 @@
 - 拒否などで有効な構造化出力が出なかったときは `structured_output` がない。使う前に有無を確かめる［D-claude-code-headless］
 - `stream-json` の最初のイベント `system/init` に、モデル・ツール・MCPサーバー・読み込んだプラグインが出る。プラグインの読み込み失敗は `plugin_errors` に出る［D-claude-code-headless］
 - APIの再試行は `system/api_retry` イベントで分かる（`attempt`・`max_retries`・`error` など）［D-claude-code-headless］
+- `CLAUDE_CODE_RETRY_WATCHDOG` を設定して利用上限のリセットを待つ間は、`system/api_retry` に `usage_limit`（`resets_at` はUnix秒）が付く〔v2.1.348以降〕［A-2026-12-17-63］
 - サブエージェントの本文と思考も流すときは `--forward-subagent-text`（`-p` と `--output-format stream-json` が必要）〔v2.1.211以降〕［D-claude-code-cli-reference、D-claude-code-headless］
 
 ### システムプロンプト
