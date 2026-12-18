@@ -51,7 +51,9 @@
 - `2026-10-21` では、assistant メッセージ直下の `document` ブロック、user メッセージの `text` ブロックに付けた空でない `citations`、`temperature`・`top_p`・`top_k` が400になる［D-platform-api-versioning］
 - Messages API は状態を持たない。毎回、会話履歴の全体を送る［D-platform-working-with-messages］
 - ベータの message threads を使うと、後続のリクエストは新しいメッセージだけを送れる。スレッドは短命で保証がないので、アプリ側でも会話全体を持つ。APIが保存した最後の応答から5分で失効する前提で組み、最後の利用から1時間以内に削除される［A-2026-12-04-19］
-- システムプロンプトは最上位の `system` に書く。会話の途中で足す指示は、user ターンの直後に `"role": "system"` のメッセージとして入れる（先頭には置けない。対応モデルは Fable 5.2・Opus 5.5・Sonnet 5.5・Haiku 5.5 など）［D-platform-working-with-messages］
+- システムプロンプトは最上位の `system` に書く。会話の途中で足す指示は、user ターンの直後に `"role": "system"` のメッセージとして入れ、以後のリクエストにも残す（先頭には置けない。対応モデルは Fable 5.2・Opus 5.5・Sonnet 5.5・Haiku 5.5 など。最上位の `system` と同じ権限で、それより前のプロンプトキャッシュは無効にならない）［D-platform-working-with-messages、A-2026-12-19-20］
+- Claude API・Claude Console・claude.ai の TLS 証明書は P-384 鍵に変わる。多くのクライアントは変更不要。TLS 1.2 で P-384 に対応しないクライアントやプロキシは、TLS 1.3（推奨）か P-384 を有効にする。将来 Claude API は TLS 1.3 を必須にする。証明書をピン留めしているときはピンを確かめる［A-2026-12-18-38］
+- MCP コネクタは、ベータヘッダー `mcp-client-2026-11-21` を付けると、MCP ツールが返す画像を Claude に渡し、応答の `mcp_tool_result` ブロックにも画像を含める（ベータ）［A-2026-12-18-39］
 - 応答の終わり方は `stop_reason` で判定する（`end_turn`・`max_tokens`・`refusal` など）。`refusal` には `stop_details` が付く［D-platform-working-with-messages］
 - SDKでエラーの原因ごとに処理を分けるときは、SDKを最新版へ更新する。APIのエラーにはエラーコード・メッセージ・詳細が付き、コードごとに専用の例外クラス（Go では定数）がある。例：月の上限に達したときの `enforced_spend_limit_reached`（HTTP 429）は `EnforcedSpendLimitReachedError`（Python・Ruby）［A-2026-11-04-1、A-2026-11-26-1］
 - 429 の分岐を先に置くと `enforced_spend_limit_reached` も拾う。範囲の狭い分岐を先に書く［A-2026-11-26-1］
@@ -111,6 +113,7 @@
 - Opus 4.8 以前から `claude-fable-5-2` へ移ると、`thinking` を指定しないリクエストでも思考が走る。`max_tokens` を見直し、思考を減らしたいところは effort を下げる［D-platform-fable-5-2-migration］
 - 別のモデルへ会話を移すと、移行先が読めない `thinking` ブロックはAPIが落とす（リクエストは成功する）［D-platform-fable-5-2-migration］
 - 提供終了日を過ぎたモデルへのリクエストは失敗する。Claude API の Messages API は 404 `not_found_error` を返す。一般公開モデルの提供終了は60日以上前に非推奨のページで告知され、Claude API でそのモデルを使っている顧客にはメールも届く。クラウド経由ではメールに頼らず、自分に当たる日付をそのページで確かめる［A-2026-12-01-11、A-2026-11-26-24］
+- Claude Code は Claude Opus 4.1 の提供終了の警告を出す。Bedrock では 2027年1月8日に提供終了、Vertex では 2026年9月14日に提供終了済み。`/model` で切り替える〔v2.1.353以降〕［A-2026-12-18-40］
 - 非推奨のモデルは、提供終了日の前に、公式の非推奨の履歴にある推奨の置き換え先か別の現行モデルへ移す［A-2026-11-26-24］
 - `claude-fable-5-2`・`claude-mythos-5-2` は30日のデータ保持が要る。保持のない組織・ワークスペースのリクエストは400 `invalid_request_error`。従来のゼロデータ保持（ZDR）契約では、Anthropic の明示の許可がない限り使えない［A-2026-11-26-25］
 - Claude Managed Agents で `claude-fable-5-2` へ移すときは、通常はエージェントの `model` フィールドを変えるだけ。詳細は Managed Agents の移行ページの「Migrating between model versions」［A-2026-11-26-25］
@@ -208,9 +211,9 @@
 - サンドボックスが有効な間（無効にした後も再起動まで）は、下位フォルダのスキルは、そのフォルダのファイルを扱っても読み込まれない。そのフォルダで起動するか、`/cd` でパスを指定して移る［A-2026-12-04-12］
 - frontmatter の `shell` の既定は `bash`（Git Bash のない Windows では `powershell`）。Git Bash のない Windows で `shell: bash` を指定したスキルは、コマンドを実行する前に失敗する［A-2026-12-04-12］
 - 古いモデル向けに書かれたエージェントのコード（ループの上限、サブエージェント、文脈管理など）は、`/claude-api harness-audit` で洗い出して修正案を差分で受け取れる〔v2.1.335以降〕［A-2026-12-02-35、A-2026-12-04-12］
-- MCPサーバーが出すスキルは v2.1.331 以降で使える。サーバー側の内容なので、frontmatter の `allowed-tools`・`disallowed-tools`・`hooks`・`model`・`effort`・`context`・`agent`・`background`・`shell`・`paths`・`metadata` は無視され、`!` コマンドは動かず、`@` 参照のファイルは添付されず、`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_SESSION_ID}` は置き換えられない。補助ファイルはMCPリソースとして読まれる［A-2026-11-25-6］
-- MCPサーバーのスキルはベータ。`/` メニューでは `サーバー名:スキル名` と表示され、ほかのスキルは名前のまま［A-2026-11-24-52］
-- Bedrock・Vertex・Foundry などのクラウドでも、管理者が管理設定の `disableDirectMcpSkills` を `false` にすると、MCPサーバーのスキル（ベータ）を使える。`claude -p` では使えない〔v2.1.347以降〕［A-2026-12-14-2］
+- MCPサーバーが出すスキルは v2.1.331 以降で使える（claude.ai のコネクタのスキルは v2.1.347 以降）。サーバー側の内容なので、frontmatter の `allowed-tools`・`disallowed-tools`・`hooks`・`model`・`effort`・`context`・`agent`・`background`・`shell`・`paths`・`metadata` は無視され、`!` コマンドは動かず、`@` 参照のファイルは添付されず、`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_SESSION_ID}` は置き換えられない。補助ファイルはMCPリソースとして読まれる［A-2026-11-25-6、A-2026-12-19-14］
+- MCPサーバーのスキルは v2.1.353 で一般提供になった。`/` メニューでは `サーバー名:スキル名` と表示され、ほかのスキルは名前のまま［A-2026-11-24-52、A-2026-12-18-40］
+- Bedrock・Vertex・Foundry などのクラウドでも、管理者が管理設定の `disableDirectMcpSkills` を `false` にすると、MCPサーバーのスキルを使える。`claude -p` では使えない〔v2.1.347以降〕［A-2026-12-14-2、A-2026-12-18-40］
 - frontmatter の `model` は、人が `/名前` でスキルを実行したターンにだけ効く。Claude が呼び出したときは、セッションのモデルのまま［A-2026-11-26-20］
 - plan モード、auto モード、モデルの制限の下でも、セッションのモデルのままになることがある。`context: fork` では、値はフォークしたサブエージェントの呼び出しごとのモデルになる［A-2026-11-30-2］
 - プロジェクト・プラグインのスキル・コマンド・エージェントは、ファイル先頭の frontmatter が64KBを超えると読み込まれない。該当のファイルは `/status` に出る〔v2.1.340以降〕［A-2026-12-08-11］
@@ -380,6 +383,7 @@
 - スキーマが不正だと `Error: --json-schema is not a valid JSON Schema` で終了する。`format` キーワードは検証されない［D-claude-code-headless］
 - 拒否などで有効な構造化出力が出なかったときは `structured_output` がない。使う前に有無を確かめる［D-claude-code-headless］
 - `stream-json` の最初のイベント `system/init` に、モデル・ツール・MCPサーバー・読み込んだプラグインが出る。プラグインの読み込み失敗は `plugin_errors` に出る［D-claude-code-headless］
+- `--output-format json` の結果に `earlier_results` が付く。バックグラウンド作業が別のターンを始めたときの、それ以前のターンの答えが入る〔v2.1.353以降〕［A-2026-12-18-40］
 - APIの再試行は `system/api_retry` イベントで分かる（`attempt`・`max_retries`・`error` など）［D-claude-code-headless］
 - `CLAUDE_CODE_RETRY_WATCHDOG` を設定して利用上限のリセットを待つ間は、`system/api_retry` に `usage_limit`（`resets_at` はUnix秒）が付く〔v2.1.348以降〕［A-2026-12-17-63］
 - サブエージェントの本文と思考も流すときは `--forward-subagent-text`（`-p` と `--output-format stream-json` が必要）〔v2.1.211以降〕［D-claude-code-cli-reference、D-claude-code-headless］
