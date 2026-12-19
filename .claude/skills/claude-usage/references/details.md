@@ -105,6 +105,7 @@
 - 考える設定をオフにできないモデルへオフの指定で送ると、Claude Code はその指定を外して送り直す。そのリクエストではモデルが思考することがある〔v2.1.334以降〕［A-2026-12-01-19］
 - フォーク・フォークしたスキル・チームメイト以外のサブエージェントの effort は、`CLAUDE_CODE_EFFORT_LEVEL`、起動元サブエージェントの `effort` かそのターンだけの指定（スキルの `effort` など）、`CLAUDE_CODE_SUBAGENT_EFFORT` のうち最初に当たるものになる。どれもなければ、主会話と同じモデルではセッションの指定に従い、別のモデルではその指定は効かない［A-2026-11-20-14、A-2026-11-20-15］
 - 安全装置が暗号解読（cryptanalysis）と判定したメッセージでは、モデルが自動で切り替わる。Fable 5.2 は Fable 5.1 へ、Opus 5.5 は Opus 5 へ〔v2.1.345以降〕［A-2026-12-10-110］
+- `--advisor <モデル>`（別名 `fable`・`opus`・`sonnet` かモデルID）は、そのセッションだけでサーバー側の advisor ツールを有効にする。advisor は非推奨で、2027年1月から止まる［A-2026-12-20-9］
 - サブエージェントのモデルは、呼び出し時の `model` 指定、定義の `model`、環境変数 `CLAUDE_CODE_SUBAGENT_MODEL`、親のモデルの順で決まる［D-claude-code-sub-agents］
 
 ### モデルを替えるとき
@@ -116,7 +117,7 @@
 - Claude Code は Claude Opus 4.1 の提供終了の警告を出す。Bedrock では 2027年1月8日に提供終了、Vertex では 2026年9月14日に提供終了済み。`/model` で切り替える〔v2.1.353以降〕［A-2026-12-18-40］
 - 非推奨のモデルは、提供終了日の前に、公式の非推奨の履歴にある推奨の置き換え先か別の現行モデルへ移す［A-2026-11-26-24］
 - `claude-fable-5-2`・`claude-mythos-5-2` は30日のデータ保持が要る。保持のない組織・ワークスペースのリクエストは400 `invalid_request_error`。従来のゼロデータ保持（ZDR）契約では、Anthropic の明示の許可がない限り使えない［A-2026-11-26-25］
-- Claude Managed Agents で `claude-fable-5-2` へ移すときは、通常はエージェントの `model` フィールドを変えるだけ。詳細は Managed Agents の移行ページの「Migrating between model versions」［A-2026-11-26-25］
+- Claude Managed Agents で `claude-fable-5-2` へ移すときの手順は、Managed Agents の移行ページの「Prepare for the new model」（エージェントを新しいモデルへ移す手順）に従う［A-2026-11-26-25、A-2026-12-20-13］
 - `claude-opus-4-8` に `speed: "fast"` を付けたリクエストはエラーになる（fast mode は削除された。モデル自体は使える）。そのモデルのまま使うなら `speed` を外す。fast mode を続けるなら `claude-opus-5-5` へ移して `speed: "fast"` を残す［A-2026-11-30-9］
 - `claude-fable-5-2` は Messages API の fast mode（`speed: "fast"`）に使える。`speed: "fast"` を付けた既存のリクエストは fast mode で動きうるので、要らなければ `speed` を外す。`claude-opus-4-8` へ送るリクエスト（再試行など）には `speed` を付けない［A-2026-12-02-31］
 - fast mode のリクエストが `claude-opus-4-8` にフォールバックしうるときは、そのモデルのフォールバックの項目（Fallback for fast mode requests）で、サーバー側のフォールバックと SDK のミドルウェアそれぞれで何を設定するかを確かめる［A-2026-11-30-7］
@@ -280,6 +281,7 @@
 - `--permission-mode` の値は `default`（表示名は Manual。`manual` も可）・`acceptEdits`・`plan`・`auto`・`dontAsk`・`bypassPermissions`［D-claude-code-cli-reference、D-claude-code-permission-modes］
 - 承認なしで動く範囲：`default` は作業フォルダ内のファイル読み取りとサブエージェントの起動など承認の要らない操作だけ（編集・シェルコマンド・ネットワーク要求の多くは承認を求める）、`acceptEdits` は読み取り・ファイル編集・`mkdir` などのファイル操作、`auto` は分類器の確認つきで全部、`dontAsk` は読み取りと、許可ルールかフックが承認したほとんどの呼び出しだけ、`bypassPermissions` は一部の例外を除いて全部［A-2026-11-20-10、A-2026-11-20-11、A-2026-11-23-1、A-2026-12-11-9］
 - `plan` モードを読み取り専用として当てにしない。ファイルツールの編集は承認まで通常止まるが、計画中に動くシェルコマンドはファイルを変えうる［A-2026-12-11-9、A-2026-12-11-10］
+- 2027年2月16日から、v2.1.348 以降では、クラウドプロバイダー（Amazon Bedrock など）か Claude apps gateway のセッション、機能フラグの取得をリポジトリの設定ファイルの外の環境変数で止めたセッション、VS Code のテレメトリ設定がオフの拡張機能のセッションで、plan モード中のシェルコマンドが分類器の審査の代わりに承認の確認になりうる。組み込みの読み取り専用コマンドと allow ルールが承認するコマンドは確認なしで動く。`dontAsk` から plan モードに入ると、承認が要るコマンドは拒否される［A-2026-12-20-10］
 - 上の範囲は手元のPCでの動き。クラウドセッションの Accept edits では、ほとんどのクラウドセッションで、多くのシェルコマンドとファイル編集が確認なしで実行される［A-2026-12-04-8］
 - `acceptEdits` は `mv` のたびに確認する。非対話・バックグラウンド・定期実行では `Bash(mv *)` のような allow ルールが要る〔v2.1.340以降〕［A-2026-12-08-11］
 - auto モードは、安全確認が危ないと判断した MCP サーバーのブラウザ・シミュレーター操作を、許可ルールがあっても止める〔v2.1.340以降〕［A-2026-12-08-11］
@@ -400,6 +402,7 @@
 - `.mcp.json` のサーバーは、`-p` では確認なしで接続される［D-claude-code-permissions］
 - `.claude/settings.json` の `permissions.allow` は、信頼していないフォルダでは使われず、標準エラーに警告が出る［D-claude-code-permissions］
 - 対策：`--setting-sources user`（プロジェクトの設定と `.mcp.json` を読まない）、`--bare`、`--settings '{"disableAllHooks": true}'`（フックを止める）［D-claude-code-permissions］
+- フォルダを信頼すると、そのフォルダのファイルはフックや `apiKeyHelper` の設定でPC上のコマンドを実行できる。自分で書いていないリポジトリを信頼する前に、サブフォルダを含む各 `.claude/` フォルダと `.mcp.json` を読む［A-2026-12-20-11］
 - `--bare` でも、プロジェクトの設定ファイルの `env` と `awsAuthRefresh` などのヘルパーは適用される（`apiKeyHelper` は `--settings` からだけ読む）［D-claude-code-permissions］
 
 ### 組み込みの /ship・/steward
@@ -460,6 +463,23 @@
 - `claude-fable-5-2` と `claude-mythos-5-2` の `tool_choice` は `{type: "auto"}`（既定）と `{type: "none"}` だけが使える［D-platform-fable-5-2-migration］
 - `claude-fable-5-2`・`claude-mythos-5-2` では、コンピューター操作のツール `computer_20251124` は400になる（Amazon Bedrock を除く）。`computer_toolset_20260801` を宣言する［A-2026-11-09-13、D-platform-fable-5-2-migration］
 - 出力の形を固定したいときは、構造化出力を使うか、形を指示して従わせる。分類は、ラベルを enum にしたツールか構造化出力を使う［D-platform-prompting-best-practices］
+
+### 構造化出力（API）
+
+- スキーマは `output_config.format` に `{"type": "json_schema", "schema": {...}}` で渡す。応答は `text` ブロックにJSONで入る。すべての object に `additionalProperties: false` を付け、未対応の機能を外す（残すと400）［A-2026-12-20-5、A-2026-12-20-6］
+- JSONとして読むのは `stop_reason` が `end_turn` のときだけ。strict ツールの入力は `tool_use` のときだけ。`max_tokens`（思考のトークンを含む）や `refusal` で止まると、スキーマに合わないことがある。`refusal` は200で、生成したトークンは課金される［A-2026-12-20-8］
+- 思考や段階的な推論を求める項目をスキーマに入れると `reasoning_extraction` の拒否になりうる。短い説明を求める［A-2026-12-20-8］
+- 文字列の `enum`・`const` は大文字小文字が保証されない（スペースの後の語頭などで違う値が返りうる。エラーも特別な `stop_reason` もない）。大文字小文字を区別せず比べ、大小だけが違う値を enum に並べない。JSON出力と strict ツールの両方に当たる［A-2026-12-20-8］
+- 未対応で400になるもの：再帰スキーマ、`oneOf`（代わりに `anyOf`）、`not`、`type`・`properties` と同じ階層の `anyOf`、競合する `allOf`、外部の `$ref`、`minimum`・`maximum`・`multipleOf`、`minLength`・`maxLength`、0か1以外の `minItems`、`false` 以外の `additionalProperties`［A-2026-12-20-6］
+- `pattern` は、後方参照・先読み後読み・`\b`・`\B`・範囲の大きい `{n,m}` に対応しない。複雑だと400になりうる［A-2026-12-20-6］
+- キーが分からない object は空の `{}` しか返らない。キーを列挙するか、`key` と `value` を持つ要素の配列にする［A-2026-12-20-6、A-2026-12-20-8］
+- 出力のプロパティの順は、必須が先、任意が後（スキーマ内の順は保たれる）。順が大事なら全部を必須にする［A-2026-12-20-6］
+- 複雑さの上限（`output_config.format` と `strict: true` のリクエスト全体の合計）：strict ツール20、任意パラメーター24、`anyOf`・型の配列を使うパラメーター16。超えると400 `Schema is too complex for compilation.`。コンパイルの時間切れは180秒［A-2026-12-20-6］
+- 複雑すぎるときの対処の順：重要なツールだけ strict にする、任意パラメーターを必須にする、入れ子を平らにする、リクエストを分ける［A-2026-12-20-8］
+- スキーマはコンパイルして24時間（最後の利用から）キャッシュされる。初回は遅い。スキーマの構造かツールの集合を変えるとキャッシュが無効になり、`name`・`description` だけの変更では無効にならない［A-2026-12-20-6］
+- `output_config.format` と strict ツール（`strict: true`）は同じリクエストで併用できる。Claude は先に `tool_use` を返すか、JSONの `text` を返すので、ブロックの `type` で分ける［A-2026-12-20-2］
+- 多くのSDKのヘルパーは、未対応の制約を外して説明文に足し、`additionalProperties: false` を足し、`format` を対応する一覧に絞り、元のスキーマで応答を検証する（検証するヘルパーのみ）。Java SDK は変換せず、未対応の制約をローカルで拒否する［A-2026-12-20-7］
+- 手書きのJSONスキーマは、Python は `transform_schema()`、TypeScript は `jsonSchemaOutputFormat()`（`{ transform: false }` で変換なし。応答は検証しない）、Rust は `anthropic::json_schema::transform()` で変換できる［A-2026-12-20-5］
 
 ### 非同期ツール（Messages API）
 
