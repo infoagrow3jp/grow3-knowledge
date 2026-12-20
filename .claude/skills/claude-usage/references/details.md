@@ -25,6 +25,7 @@
 - `-p` でスキルやカスタムコマンドを実行するときは、指示文を `/スキル名` で始める。`/login` など端末専用の組み込みコマンドは使えない［A-2026-12-06-1、D-claude-code-headless］
 - 非対話実行のページに、MCPサーバーが出すスキルには対応しないとの記載がある［A-2026-11-25-1］
 - バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める（`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` で変更）。主会話が起こしたバックグラウンドコマンドの実行中は、この10分の上限では打ち切らず、コマンドの終了か時間制限まで待つ［D-claude-code-headless］
+- `claude -p` が終了コード0で終わったのに、背景のサブエージェントの作業が答えに入っていないときは、標準エラーに `Background tasks still running` で始まる行がないか見る。その行は、背景作業を待つ10分の上限に達して、行が挙げる作業を止めた印。長く待たせるには `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` を上げる（例：`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=1800000` で30分）［A-2026-12-21-9］
 - `--input-format stream-json` を使うプログラムが標準入力と標準出力の両方を閉じると、バックグラウンドのコマンドと Monitor の監視が `Nothing reads the output any more` を標準エラーに出して止まりうる。完了させるには、実行が終了するまで標準出力を読み続ける［A-2026-12-06-1］
 - `--max-budget-usd` の上限に達すると、残りのバックグラウンド作業は待たずに止められる［A-2026-12-06-1］
 - 時間制限が10分を超えるコマンドが `claude -p`・Agent SDK・クラウドセッションで途中で止められるときは、v2.1.346 以降へ更新する［A-2026-12-11-16］
@@ -84,6 +85,7 @@
 - `opus`・`sonnet` が100万トークンの窓を既定で持たない環境で両方に窓を求めるときは、モデルを `opusplan[1m]` にする［A-2026-11-20-6］
 - モデル指定の優先順は、セッション中の `/model`、起動時の `--model`、環境変数 `ANTHROPIC_MODEL`、設定ファイルの `model`、`ANTHROPIC_DEFAULT_MODEL` の順［D-claude-code-model-config］
 - `--model` と `ANTHROPIC_MODEL` は、起動したそのセッションだけに効く［D-claude-code-model-config］
+- Pro・Max・Ultra プランでは、2026年12月17日に Sonnet 4.6 がモデル一覧から外れ、`/model` で選べない。使い続けるには `claude --model claude-sonnet-4-6`（100万トークンの窓は `claude --model 'claude-sonnet-4-6[1m]'`）で起動する。ユーザー設定に Sonnet 4.6 を保存していた場合、Claude Code が設定を `sonnet` の別名に変えることがあり、端末の次の起動で `Your default is now Sonnet 5.5, as 4.6 left the model list` のような通知が出る［A-2026-12-21-11］
 - 保存したログインがない端末（CI ランナーなど）で `claude setup-token` のトークンを使うと、既定のモデルは Sonnet 5.5 になる。ほかのモデルを使うときは指定する［A-2026-12-17-71］
 - 必要バージョン：Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降［D-claude-code-model-config］
 - `--effort` は `low`・`medium`・`high`・`xhigh`・`max`・`ultracode`。使える段階はモデルによる。対応しない段階を指定すると、それ以下で対応する最高の段階になる［D-claude-code-cli-reference、D-claude-code-model-config］
@@ -161,6 +163,7 @@
 - CLAUDE.md はシステムプロンプトではなく、その後の user メッセージとして渡される。厳密に守られる保証はない［D-claude-code-memory］
 - 1ファイル200行未満を目安にする。長いと文脈を使い、守られにくくなる。4MiBを超えるファイルは読み飛ばされる［D-claude-code-memory］
 - 書くのは毎回必要な事実（ビルド・テストのコマンド、決まり、「必ずXする」）。複数手順の作業はスキルへ、一部のフォルダだけの決まりは `.claude/rules/` のパス指定ルールへ移す［D-claude-code-memory、D-claude-code-best-practices］
+- `paths` で範囲を絞ったルールは、Claude が `sed -i` のようなシェルコマンドで該当ファイルを変えたときは読み込まれない。その変更にも効かせたい指示は、セッション開始時に読み込まれるルールに置く。`paths` の各パターンは、ルールの基準フォルダからの相対［A-2026-12-21-10］
 - 2つの指示が矛盾すると、どちらが採られるかは決まらない。古い指示・矛盾する指示は消す［D-claude-code-memory］
 - `@パス` で他のファイルを取り込める（最大4段）。取り込んだファイルも一緒に読まれるので、文脈の量は減らない［D-claude-code-memory］
 - 特定の時点で必ず実行させたいこと（コミット前、編集後など）はフックにする［D-claude-code-memory、D-claude-code-best-practices］
@@ -184,7 +187,8 @@
 - `--add-dir` で足したフォルダの CLAUDE.md は、既定では読まれない（`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` で読む）［D-claude-code-memory］
 - `AGENTS.md` は、作業フォルダとその上位に CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md が1つもないときだけ読まれる〔v2.1.277以降〕［D-claude-code-memory］
 - 指示ファイルの古い内容・矛盾の点検は `/doctor prompt-audit`〔v2.1.283以降〕［D-claude-code-memory］
-- 読み込まれたかどうかは、新しいセッションの `/context all` の「Memory files」で確かめる［A-2026-12-12-21］
+- 読み込まれたかどうかは、Remote Control をオフにした新しいセッションで `/context all` を実行し、「Memory files」に `CLAUDE.md` があるかで確かめる［A-2026-12-21-12］
+- 型チェックなどのコマンドを CLAUDE.md に書くのは、Claude が自分で確かめるため。Claude Code に実行させ、失敗したら Claude を作業に戻すには `Stop` フックを使う［A-2026-12-21-12］
 - プロジェクトの指示ファイルでの、作業フォルダの外に解決される取り込み（ホームの `~/…` など）は外部の取り込み。そのプロジェクトで対話の端末セッションを始めたとき最初に、ファイルを並べた承認ダイアログが出る。断ると取り込みは無効のままで、ダイアログは二度と出ない［A-2026-12-12-21］
 
 ### スキル
@@ -385,7 +389,7 @@
 - スキーマが不正だと `Error: --json-schema is not a valid JSON Schema` で終了する。`format` キーワードは検証されない［D-claude-code-headless］
 - 拒否などで有効な構造化出力が出なかったときは `structured_output` がない。使う前に有無を確かめる［D-claude-code-headless］
 - `stream-json` の最初のイベント `system/init` に、モデル・ツール・MCPサーバー・読み込んだプラグインが出る。プラグインの読み込み失敗は `plugin_errors` に出る［D-claude-code-headless］
-- `--output-format json` の結果に `earlier_results` が付く。バックグラウンド作業が別のターンを始めたときの、それ以前のターンの答えが入る〔v2.1.353以降〕［A-2026-12-18-40］
+- バックグラウンド作業が別のターンを始めたとき、`json` の `result` には最後のターンの本文だけが入る。それ以前のターンの答えは、`earlier_results`（古い順の文字列の配列）に入る。付くのは、以前のターンで Claude が答えたときだけ〔v2.1.353以降〕。両方を読むには `jq -r '.earlier_results[]?, .result'`。既定の `text` 出力は各ターンの結果を出す（v2.1.295 より前は最後のターンだけ）［A-2026-12-21-9］
 - APIの再試行は `system/api_retry` イベントで分かる（`attempt`・`max_retries`・`error` など）［D-claude-code-headless］
 - `CLAUDE_CODE_RETRY_WATCHDOG` を設定して利用上限のリセットを待つ間は、`system/api_retry` に `usage_limit`（`resets_at` はUnix秒）が付く〔v2.1.348以降〕［A-2026-12-17-63］
 - サブエージェントの本文と思考も流すときは `--forward-subagent-text`（`-p` と `--output-format stream-json` が必要）〔v2.1.211以降〕［D-claude-code-cli-reference、D-claude-code-headless］
