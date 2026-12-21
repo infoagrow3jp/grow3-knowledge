@@ -4,6 +4,19 @@ SKILL.md・details.md から外した行を、置き換わった日・置き換�
 
 | 置き換わった日 | 外した行 | 置き換え後の行 | 根拠ID |
 |---|---|---|---|
+| 2026-12-22 | 現行モデルID：`claude-fable-5-2`・`claude-opus-5-5`・`claude-sonnet-5-5`・`claude-haiku-5-5`。迷ったら `claude-opus-5-5` | `claude-opus-5-6`・`claude-sonnet-5-6` に変更。`claude-opus-5-5`・`claude-sonnet-5-5` は前の版として details.md に残す。Opus 5.6 は30日のデータ保持が要る | A-2026-12-22-75、A-2026-12-22-76、A-2026-12-21-20、A-2026-12-21-23、A-2026-12-21-22 |
+| 2026-12-22 | `claude-opus-5-5`：思考は常時オン、effort の既定は `medium`。`claude-sonnet-5-5`：思考は adaptive、effort の既定は `high`（現行モデルとして） | 現行は `claude-opus-5-6`・`claude-sonnet-5-6`（どちらも思考は常時オンで effort の既定は `medium`）。5.5 は前の版の行に移した | A-2026-12-22-75、A-2026-12-21-19 |
+| 2026-12-22 | CLIは `--model` に別名かモデルIDを渡す（別名の指す版の記載なし） | `opus`・`sonnet` は多くの環境で 5.6 を指す〔v2.1.354以降〕 | A-2026-12-22-73、A-2026-12-21-24 |
+| 2026-12-22 | 別名は推奨版を指し…接続先（プロバイダー）によって古い版に解決されることがある | 接続先ごとの解決先を別の行に書いた（`haiku` は Anthropic API だけ Haiku 5.5） | A-2026-12-22-73 |
+| 2026-12-22 | Claude Code での effort の既定は、Fable 5.2・Opus 5.5・Sonnet 5.5・Haiku 5.5 が `medium` | Opus 5.5 以降・Sonnet 5.5 以降に変更し、5.5 用に保存した effort・圧縮の窓は 5.6 に引き継がれないことを追記 | A-2026-12-22-73、A-2026-12-21-24 |
+| 2026-12-22 | 安全装置が暗号解読と判定したメッセージでは、Fable 5.2 は Fable 5.1 へ、Opus 5.5 は Opus 5 へ切り替わる | 同じ行に Opus 5.6 は Opus 5.5 へ、Sonnet 5.6 は Sonnet 5.5 へを追記 | A-2026-12-22-73 |
+| 2026-12-22 | 必要バージョン：Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降 | 同じ行に Opus 5.6・Sonnet 5.6 は v2.1.354 以降を追記 | A-2026-12-22-73 |
+| 2026-12-22 | プロジェクト直下の CLAUDE.md は、圧縮の後に読み直される。会話の中だけで伝えた指示は残らない | `paths` 付きルールとサブフォルダの CLAUDE.md・`.claude/rules/` は必要になったとき読み直される、に変更 | A-2026-12-22-70 |
+| 2026-12-22 | 5.5以前・以後の区別のない構造化出力の行（`enum`・`const` の大文字小文字、プロパティの順、strict ツール20、スキーマの再コンパイル） | 5.5以前と5.5より後のモデルで分けて書いた | A-2026-12-22-29 |
+| 2026-12-22 | 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `thinking: {type: "disabled"}`。同じく `tool_choice` の `any`・`tool` | `thinking` の `disabled` は Opus 5.5・5.6 と Sonnet 5.5・5.6 にも広げ、`tool_choice` の `any`・`tool` は `claude-opus-5-6` にも広げた | A-2026-12-22-45、A-2026-12-22-49、A-2026-12-22-54 |
+| 2026-12-22 | 使わない：`claude-opus-4-5-20251101`…（代わりに `claude-opus-5-5`）。移行は Opus 5.5 の移行ガイドを読む | 代わりに `claude-opus-5-6`（データ保持を満たせなければ `claude-opus-5-5`）。移行は Opus 5.6 の移行ガイドを読む（Opus 5.5 の移行ガイドのページは削除された） | A-2026-12-22-77、A-2026-12-22-64 |
+| 2026-12-22 | 使わない：`claude-sonnet-4-5-20250929`…（代わりに `claude-sonnet-5-5`） | 代わりに `claude-sonnet-5-6` | A-2026-12-22-77 |
+| 2026-12-22 | `claude-fable-5-2` では、会話の途中で `system`・`tools`・過去のメッセージを変えると400（SKILL.md の行） | `claude-opus-5-6`・`claude-sonnet-5-6` も既定で400と追記 | A-2026-12-21-18、A-2026-12-21-21 |
 | 2026-12-21 | `--output-format json` の結果に `earlier_results` が付く。バックグラウンド作業が別のターンを始めたときの、それ以前のターンの答えが入る〔v2.1.353以降〕 | `result` は最後のターンの本文だけ、`earlier_results` は古い順の文字列の配列で、以前のターンで答えたときだけ付く。`jq` の読み方と、`text` 出力が各ターンを出すこと（v2.1.295 以降）を追記 | A-2026-12-21-9 |
 | 2026-12-21 | 読み込まれたかどうかは、新しいセッションの `/context all` の「Memory files」で確かめる | Remote Control をオフにした新しいセッションで `/context all` を実行し、「Memory files」に `CLAUDE.md` があるかで確かめる | A-2026-12-21-12 |
 | 2026-12-20 | Claude Managed Agents で `claude-fable-5-2` へ移すときは、通常はエージェントの `model` フィールドを変えるだけ。詳細は移行ページの「Migrating between model versions」 | 手順は移行ページの「Prepare for the new model」に従う、に変更 | A-2026-12-20-13 |

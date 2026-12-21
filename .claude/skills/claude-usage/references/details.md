@@ -65,15 +65,19 @@
 ### 現行モデル（API）
 
 - `claude-fable-5-2`：難しい推論と長時間のエージェント作業向け。思考は常時オン（adaptive）、effort の既定は `high`［D-platform-models-overview］
-- `claude-opus-5-5`：長時間のエージェント型コーディングと知識労働向け。思考は常時オン（adaptive）、effort の既定は `medium`［D-platform-models-overview］
-- `claude-sonnet-5-5`：速さと賢さの釣り合いがよい。思考は adaptive、effort の既定は `high`［D-platform-models-overview］
+- `claude-opus-5-6`：長時間のエージェント型コーディングと知識労働向け。思考は常時オン（adaptive）、effort の既定は `medium`。30日のデータ保持が要る（ZDR の組織は適格なときだけ）。満たさないClaude API のリクエストは400［A-2026-12-22-75、A-2026-12-22-55、A-2026-12-21-23、A-2026-12-21-22］
+- `claude-opus-5-5`：`claude-opus-5-6` の前の版。30日のデータ保持の要件はない。移行ガイドと更新点のページは削除され、5.6 のページに移った［A-2026-12-22-56、A-2026-12-22-64、A-2026-12-22-65］
+- `claude-sonnet-5-6`：速さと賢さの釣り合いがよい。思考は常時オン（adaptive）、effort の既定は `medium`（`claude-sonnet-5-5` は `high`）。高い effort が要るときは明示する［A-2026-12-22-75、A-2026-12-22-58、A-2026-12-21-20、A-2026-12-21-19］
+- `claude-sonnet-5-5`：`claude-sonnet-5-6` の前の版。思考は adaptive、effort の既定は `high`。移行ガイドと更新点のページは削除され、5.6 のページに移った［A-2026-12-22-59、A-2026-12-22-66、A-2026-12-22-67］
 - `claude-haiku-5-5`：分類・抽出・振り分けなど大量で低遅延の処理向け。思考は adaptive、effort の既定は `medium`［D-platform-models-overview］
-- 4モデルとも入力上限は100万トークン、出力上限は12.8万トークン［D-platform-models-overview］
+- 4モデルとも入力上限は100万トークン、出力上限は12.8万トークン［A-2026-12-22-75］
 - モデルIDはすべて固定の版（4.6世代以降の日付なしIDも同じ）。新しい版は新しいIDで出る［D-platform-models-overview］
 - `claude-mythos-5-2` は、Anthropic の検証プログラムで認められた組織だけが使える［D-platform-choosing-a-model、D-platform-fable-5-2-migration］
-- 選び方は2通り。安く速く始めるなら `claude-haiku-5-5` から試して不足があれば上げる。能力優先なら `claude-opus-5-5` から始め、`xhigh`・`max` でも足りなければ `claude-fable-5-2` へ移る［D-platform-choosing-a-model］
+- 選び方は2通り。安く速く始めるなら `claude-haiku-5-5` から試して不足があれば上げる。能力優先なら `claude-opus-5-6` から始め、`xhigh`・`max` でも足りなければ `claude-fable-5-2` へ移る［A-2026-12-22-76、A-2026-12-22-75］
 - effort の調整は、モデルを替えるより効くことが多い［D-platform-choosing-a-model］
-- 多くの用途は `claude-opus-5-5` から始める。`claude-sonnet-5-5` を最初の候補にするのは、範囲の明確なコーディング・エージェント・企業向けの作業（バグ修正、対象を絞ったコード生成など）［D-platform-choosing-a-model、A-2026-12-11-15］
+- 多くの用途は `claude-opus-5-6` から始める。`claude-sonnet-5-6` を最初の候補にするのは、範囲の明確なコーディング・エージェント・企業向けの作業（バグ修正、対象を絞ったコード生成など）［A-2026-12-22-76、A-2026-12-11-15］
+- ZDR の契約がある組織は、モデルを選ぶ前に、そのモデルのデータ保持の要件（`claude-opus-5-6`・`claude-fable-5-2` など）を確かめる［A-2026-12-22-76、A-2026-12-22-75］
+- モデル別のプロンプトの手引き（Prompting Claude Opus 5.6、Prompting Claude Sonnet 5.6）がある。Opus 5.6 の手引きは 5.5 との違い（effort、調べ物と長いエージェント作業、進捗の知らせ、書き物の詳しさ・長さ、安全装置による拒否）を扱う。Sonnet 5.6 の手引きは effort、思考を減らすこと、頼んでいない変更、コンピューター操作、進捗と報告、システムプロンプトの決まり、形式の指示、安全装置による拒否を扱う［A-2026-12-22-7、A-2026-12-22-8、A-2026-12-22-79］
 - 利用できる各モデルの上限や機能は Models API で取得できる［D-platform-models-overview］
 - `capabilities.async_tools.supported` が `false` のモデルへ、`wait_20261101` ツールか `status: "running"` の `tool_result` を含むリクエストを送ると400。`true` でも、非同期にできない呼び出しや、HIPAA 対応を有効にした組織では拒否されることがある［A-2026-12-10-105］
 
@@ -81,16 +85,22 @@
 
 - `--model` には別名かモデルIDを渡す。別名は `fable`・`opus`・`sonnet`・`haiku`・`best`（`opus` と同じ）・`opusplan`（計画は `opus`、実行は `sonnet`）・`default`（上書きを消す）［D-claude-code-model-config］
 - 別名の使い分け：`opus` はほとんどのコーディングや複雑な複数段階の作業で推奨される出発点、`sonnet` は軽めで範囲の明確な作業向け［A-2026-12-11-13］
-- 別名は推奨版を指し、時間とともに変わる。接続先（プロバイダー）によって古い版に解決されることがある。固定するときはモデルID（例：`claude-opus-5-5`）を渡す［D-claude-code-model-config］
+- 別名は推奨版を指し、時間とともに変わる。固定するときはモデルID（例：`claude-opus-5-5`）を渡す［D-claude-code-model-config］
+- `opus`・`sonnet` は多くのプランと接続先で Opus 5.6・Sonnet 5.6 を指す〔v2.1.354以降〕。`haiku` は Anthropic API では Haiku 5.5、Claude Platform on AWS・Bedrock・Google Cloud・Foundry では Haiku 4.5。Enterprise プランでは管理者が許可するまで 5.6 は使えず、既定は Opus 5.5 のまま［A-2026-12-22-73、A-2026-12-21-24］
+- アカウントに保存した Opus 5.5・Sonnet 5.5 の選択は 5.6 へ移る（設定ファイルのモデルIDは変わらない）。戻すには `/model claude-opus-5-5`。5.5 用に保存した effort・圧縮の窓は 5.6 に引き継がれないので、`/effort`・`/autocompact` で指定し直す［A-2026-12-21-24］
+- 既定の Opus は、ZDR が確認済みでない組織では30日のデータ保持が要る。Opus 5.5 に留めるには環境変数 `ANTHROPIC_DEFAULT_OPUS_MODEL` を設定する［A-2026-12-21-24］
+- Google Cloud の Agent Platform と多くの Bedrock リージョンでは、`opus`・`sonnet` が 5.6 に変わる。割り当て（quota）がないとリクエストが失敗するか止まるので、`ANTHROPIC_DEFAULT_OPUS_MODEL`・`ANTHROPIC_DEFAULT_SONNET_MODEL` を設定する。Bedrock の EU・日本・オーストラリアは、5.6 のプロファイルがない間は古い Opus・Sonnet のまま。Foundry の既定は Sonnet 5.6 で、`claude-sonnet-5-6` をデプロイするか `ANTHROPIC_DEFAULT_SONNET_MODEL` に使えるモデルを設定する［A-2026-12-21-24］
+- fast mode をオンにした新しいセッション（端末・VS Code）は、5.6 が fast で動かない環境では Opus 5.5 のまま。5.6 に替えるにはモデルメニューで Opus 5.6 を選ぶ［A-2026-12-21-24］
+- `sonnet[1m]` は、`sonnet` が Sonnet 4.6 に解決されるときだけ100万トークンの窓にする。Sonnet 5 以降は標準で100万トークンの窓を持つので効果はない［A-2026-12-22-73］
 - `opus`・`sonnet` が100万トークンの窓を既定で持たない環境で両方に窓を求めるときは、モデルを `opusplan[1m]` にする［A-2026-11-20-6］
 - モデル指定の優先順は、セッション中の `/model`、起動時の `--model`、環境変数 `ANTHROPIC_MODEL`、設定ファイルの `model`、`ANTHROPIC_DEFAULT_MODEL` の順［D-claude-code-model-config］
 - `--model` と `ANTHROPIC_MODEL` は、起動したそのセッションだけに効く［D-claude-code-model-config］
 - Pro・Max・Ultra プランでは、2026年12月17日に Sonnet 4.6 がモデル一覧から外れ、`/model` で選べない。使い続けるには `claude --model claude-sonnet-4-6`（100万トークンの窓は `claude --model 'claude-sonnet-4-6[1m]'`）で起動する。ユーザー設定に Sonnet 4.6 を保存していた場合、Claude Code が設定を `sonnet` の別名に変えることがあり、端末の次の起動で `Your default is now Sonnet 5.5, as 4.6 left the model list` のような通知が出る［A-2026-12-21-11］
 - 保存したログインがない端末（CI ランナーなど）で `claude setup-token` のトークンを使うと、既定のモデルは Sonnet 5.5 になる。ほかのモデルを使うときは指定する［A-2026-12-17-71］
-- 必要バージョン：Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降［D-claude-code-model-config］
+- 必要バージョン：Opus 5.6・Sonnet 5.6 は v2.1.354 以降、Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降［A-2026-12-22-73、D-claude-code-model-config］
 - `--effort` は `low`・`medium`・`high`・`xhigh`・`max`・`ultracode`。使える段階はモデルによる。対応しない段階を指定すると、それ以下で対応する最高の段階になる［D-claude-code-cli-reference、D-claude-code-model-config］
 - `--effort ultracode` は `xhigh` に加えてワークフローの自動編成をオンにする〔v2.1.203以降〕［D-claude-code-model-config］
-- Claude Code での effort の既定は、Fable 5.2・Opus 5.5・Sonnet 5.5・Haiku 5.5 が `medium`（APIの既定とは別）［D-claude-code-model-config］
+- Claude Code での effort の既定は、Fable 5.2・Opus 5.5 以降・Sonnet 5.5 以降・Haiku 5.5 が `medium`（APIの既定とは別）［A-2026-12-22-73、A-2026-12-21-24］
 - effort の決まり方は、環境変数 `CLAUDE_CODE_EFFORT_LEVEL`、セッション中の指定（`/effort` など）、`--effort`、設定ファイル、モデルの既定の順［D-claude-code-model-config］
 - 設定ファイルの `effortLevel` に書けるのは `low`・`medium`・`high`・`xhigh`（`max` は書けない）［D-claude-code-model-config］
 - 段階の目安：`low` は結果を毎回見る軽い作業、`medium` は範囲が明確な日常の開発、`high` は検証や境界条件が効く作業、`max` は任せきりの難問（考えすぎることがあるので試してから使う）［D-claude-code-model-config］
@@ -106,7 +116,7 @@
 - 100万トークンまで使うときは `/autocompact 1M`。1回の起動だけなら `--autocompact 1M` の形で渡す（管理設定を含むどの設定の窓より優先し、保存値は変えない）。`CLAUDE_CODE_AUTO_COMPACT_WINDOW` が有効な値なら、このコマンド・フラグ・`autoCompactWindow` より優先する［A-2026-12-03-10］
 - 考える設定をオフにできないモデルへオフの指定で送ると、Claude Code はその指定を外して送り直す。そのリクエストではモデルが思考することがある〔v2.1.334以降〕［A-2026-12-01-19］
 - フォーク・フォークしたスキル・チームメイト以外のサブエージェントの effort は、`CLAUDE_CODE_EFFORT_LEVEL`、起動元サブエージェントの `effort` かそのターンだけの指定（スキルの `effort` など）、`CLAUDE_CODE_SUBAGENT_EFFORT` のうち最初に当たるものになる。どれもなければ、主会話と同じモデルではセッションの指定に従い、別のモデルではその指定は効かない［A-2026-11-20-14、A-2026-11-20-15］
-- 安全装置が暗号解読（cryptanalysis）と判定したメッセージでは、モデルが自動で切り替わる。Fable 5.2 は Fable 5.1 へ、Opus 5.5 は Opus 5 へ〔v2.1.345以降〕［A-2026-12-10-110］
+- 安全装置が暗号解読（cryptanalysis）と判定したメッセージでは、モデルが自動で切り替わる。Fable 5.2 は Fable 5.1 へ、Opus 5.5 は Opus 5 へ、Opus 5.6 は Opus 5.5 へ、Sonnet 5.6 は Sonnet 5.5 へ〔v2.1.345以降〕［A-2026-12-10-110、A-2026-12-22-73］
 - `--advisor <モデル>`（別名 `fable`・`opus`・`sonnet` かモデルID）は、そのセッションだけでサーバー側の advisor ツールを有効にする。advisor は非推奨で、2027年1月から止まる［A-2026-12-20-9］
 - サブエージェントのモデルは、呼び出し時の `model` 指定、定義の `model`、環境変数 `CLAUDE_CODE_SUBAGENT_MODEL`、親のモデルの順で決まる［D-claude-code-sub-agents］
 
@@ -119,8 +129,12 @@
 - Claude Code は Claude Opus 4.1 の提供終了の警告を出す。Bedrock では 2027年1月8日に提供終了、Vertex では 2026年9月14日に提供終了済み。`/model` で切り替える〔v2.1.353以降〕［A-2026-12-18-40］
 - 非推奨のモデルは、提供終了日の前に、公式の非推奨の履歴にある推奨の置き換え先か別の現行モデルへ移す［A-2026-11-26-24］
 - `claude-fable-5-2`・`claude-mythos-5-2` は30日のデータ保持が要る。保持のない組織・ワークスペースのリクエストは400 `invalid_request_error`。従来のゼロデータ保持（ZDR）契約では、Anthropic の明示の許可がない限り使えない［A-2026-11-26-25］
+- `claude-opus-5-6` も30日のデータ保持が要る（適格な ZDR の組織を除く）。Legacy ZDR が `claude-opus-5-6` を覆わないときは、保持を有効にしたワークスペースへ分け、Legacy ZDR の作業を混ぜない。クラウド経由でも要件を確かめる［A-2026-12-21-22、A-2026-12-22-54、A-2026-12-22-56］
 - Claude Managed Agents で `claude-fable-5-2` へ移すときの手順は、Managed Agents の移行ページの「Prepare for the new model」（エージェントを新しいモデルへ移す手順）に従う［A-2026-11-26-25、A-2026-12-20-13］
 - `claude-opus-4-8` に `speed: "fast"` を付けたリクエストはエラーになる（fast mode は削除された。モデル自体は使える）。そのモデルのまま使うなら `speed` を外す。fast mode を続けるなら `claude-opus-5-5` へ移して `speed: "fast"` を残す［A-2026-11-30-9］
+- `claude-opus-5-6` に `speed: "fast"` を付けたとき、fast mode が使えない提供先ではエラーになる。Google Cloud の2つの提供先（Anthropic managed・Google managed）と Claude Code の Agent Platform・Anthropic managed では使える。標準の速度で使うなら `speed` と `fast-mode-2026-02-01` ヘッダーを外す［A-2026-12-22-54、A-2026-12-21-14、A-2026-12-21-15、A-2026-12-21-24］
+- Opus 5.5・Sonnet 5.5 から 5.6 へ替える前に、`system`・`tools`・過去のメッセージを書き換えていないか、`thinking` を切っていないかを確かめる。5.6 は既定で400になる［A-2026-12-21-18、A-2026-12-21-21、A-2026-12-22-54、A-2026-12-22-57］
+- 5.6 の `thinking` ブロックの引き継ぎ：Sonnet 5.6 のブロックは Opus 5.6 にだけ、Opus 5.6 のブロックは他のモデルに引き継がれない（APIが落とす）。Opus 5.6 は Sonnet 5.6・Fable 5.2・Mythos 5.2・Opus 5.5 のブロックを読める。Opus 5.6 のブロックは、作ったアカウントか連携したアカウントでだけ使える［A-2026-12-22-56、A-2026-12-22-59］
 - `claude-fable-5-2` は Messages API の fast mode（`speed: "fast"`）に使える。`speed: "fast"` を付けた既存のリクエストは fast mode で動きうるので、要らなければ `speed` を外す。`claude-opus-4-8` へ送るリクエスト（再試行など）には `speed` を付けない［A-2026-12-02-31］
 - fast mode のリクエストが `claude-opus-4-8` にフォールバックしうるときは、そのモデルのフォールバックの項目（Fallback for fast mode requests）で、サーバー側のフォールバックと SDK のミドルウェアそれぞれで何を設定するかを確かめる［A-2026-11-30-7］
 - Claude Managed Agents で `claude-opus-4-8` に `speed: "fast"` を設定したエージェントは更新する。そのモデルのまま使うなら、`speed` を除き、残したい設定を繰り返した `model` オブジェクトを送る。更新で新しいエージェントの版ができ、その版を使うには、モデルの提供終了のときと同じ切り替えをする［A-2026-11-30-8］
@@ -183,7 +197,8 @@
 - `UserPromptSubmit` フックの入力の `attachments` に、指示と一緒に送った画像と文書が入る（画像はファイルパス付き）〔v2.1.348以降〕［A-2026-12-15-11］
 - 自動メモリの `MEMORY.md` は、厳密に従う指示としては Claude に渡されない。厳密に守らせたい決まりは CLAUDE.md に書く〔v2.1.348以降〕［A-2026-12-15-11］
 - システムプロンプトの水準で効かせたい指示は `--append-system-prompt` で渡す［D-claude-code-memory］
-- プロジェクト直下の CLAUDE.md は、圧縮（compact）の後に読み直される。会話の中だけで伝えた指示は残らない［D-claude-code-memory］
+- プロジェクト直下の CLAUDE.md は、圧縮（compact）の後に読み直される。`paths` 付きのルールと、サブフォルダの CLAUDE.md・`.claude/rules/` は、必要になったときに読み直される。会話の中だけで伝えた指示と、まだ読み直されていない上記のファイルの指示は、圧縮の後に消えていることがある［A-2026-12-22-70］
+- サブフォルダの `.claude/rules/` のファイルは、そのサブフォルダの CLAUDE.md と同じく、必要になったときに読まれる［A-2026-12-22-70］
 - `--add-dir` で足したフォルダの CLAUDE.md は、既定では読まれない（`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` で読む）［D-claude-code-memory］
 - `AGENTS.md` は、作業フォルダとその上位に CLAUDE.md・`.claude/CLAUDE.md`・CLAUDE.local.md が1つもないときだけ読まれる〔v2.1.277以降〕［D-claude-code-memory］
 - 指示ファイルの古い内容・矛盾の点検は `/doctor prompt-audit`〔v2.1.283以降〕［D-claude-code-memory］
@@ -293,6 +308,8 @@
 - サンドボックスのコマンドは、保存済みのSSH・クラウドなどのログイン情報を既定では読まない。許すのは `sandbox.filesystem.allowRead`（個別）か、`sandbox.credentials.preset` を `"none"` にして一覧ごと外す（まとめて）〔v2.1.341以降〕［A-2026-12-09-23、A-2026-12-12-2］
 - サンドボックスが有効な `claude -p` では、`aws` や SSH 署名の `git commit` などが失敗しうる。サンドボックス外での再試行に承認が要り、承認する人がいなければ拒否される。資格情報が要るコマンドは、スクリプトを動かすPCで、公式の「A command says you aren't logged in」の手順に従う（下の「Bash サンドボックス」）［A-2026-12-12-16、A-2026-12-12-4］
 - auto モードは、v2.1.336 以降、Bash・PowerShell コマンドのより多くを分類器の審査にかける［A-2026-12-03-14］
+- auto モードの分類器のモデル：`ANTHROPIC_DEFAULT_SONNET_MODEL` を設定していれば、そのモデル。ただしそれが Sonnet 5.5 以降か Opus 5.5 以降なら、分類器は Sonnet 5 になる。`CLAUDE_CODE_AUTO_MODE_MODEL` に Opus 5 以降か Sonnet 5.5 以降を指定しても受け付けられず、既定の分類器になる［A-2026-12-22-68］
+- `CLAUDE_CODE_AUTO_MODE_MODEL` のモデルが使われないときの確かめ順：`/status` の `Auto mode server` が `Enabled`（サーバー側の審査で、異常ではない）、デバッグログの Anthropic 設定の分類器モデル、モデルポリシーによる除外、受け付けられないモデルの指定［A-2026-12-22-68］
 - 作業フォルダ外の最初の読み取りで出る確認は、`-p`・Agent SDK・バックグラウンドセッション・VS Code のチャットパネル・デスクトップアプリでは出ず、読み取りはそのまま実行される［A-2026-11-20-2］
 - `--allow-dangerously-skip-permissions` は `bypassPermissions` を `Shift+Tab` の切り替えに足すだけで、そのモードでは始めない。対話端末のセッションで切り替えに入っている間は、plan モードでも、計画を承認する前にほとんどの編集とコマンドが承認なしで動くことがある［A-2026-11-25-2、A-2026-11-25-3］
 - 開始時のモードは、`--permission-mode`（または `--dangerously-skip-permissions`）、設定ファイルの `permissions.defaultMode`、組み込みの既定の順で決まる［D-claude-code-permission-modes］
@@ -454,8 +471,20 @@
 - ツールを使うループでは、`thinking` ブロックを（空のものも含めて）変えずにツール結果と一緒に送り返す［D-platform-fable-5-2-migration］
 - 思考のトークンは出力トークンとして数えられ、`max_tokens` は思考と本文の合計にかかる。小さいと、本文が出る前に `stop_reason: "max_tokens"` で止まる。`max_tokens` を増やすか effort を下げる［D-platform-fable-5-2-migration］
 - `claude-fable-5-2` は、拒否のカテゴリ `"cryptanalysis"` も返しうる。`stop_details.category` のカテゴリはすべて処理する［A-2026-12-10-106］
+- `claude-opus-5-6`・`claude-sonnet-5-6` は、5.5 より拒否が増えうる。カテゴリは `"bio"`・`"cryptanalysis"`、Opus 5.6 は `"frontier_llm"` も返す［A-2026-12-22-56、A-2026-12-22-59］
+- 5.6 の `thinking.display` の既定は `"omitted"` で、`thinking` ブロックの本文は空。要約を見せるときは `"summarized"`、進捗の知らせだけなら `"updates"`（ベータヘッダー `thinking-display-updates-2026-08-18`）にする。`"disabled"`・`"between_tools"` と `display` を併せると400［A-2026-12-22-45、A-2026-12-21-21］
+- `thinking.display: "titles"`（ベータ、ヘッダー `thinking-display-titles-2026-12-01`）は、ストリームのリクエストで、思考の要約の代わりに短い状況行を返す。Claude 4 以降のモデルで使え、ヘッダーなしだと400、ストリームでないと `"omitted"` として扱われる。HIPAA 対応の組織でヘッダーを付けると400。タイトルは解析せず、届くまで自前の進捗表示を出す［A-2026-12-21-13、A-2026-12-22-48］
+- 5.6 では、`display: "summarized"` の要約が推論の終わった後にまとめて返る（5.5 は推論中に流れる）。ストリームで見せる画面は別の進捗表示を足す。推論中は空の `thinking_delta` が約1秒ごとに届くので、待機の時間切れはどのイベントでも戻す［A-2026-12-21-18、A-2026-12-21-21、A-2026-12-22-56］
+- `thinking.type: "between_tools"` を受け付けるのは `claude-sonnet-5-5` だけで、`claude-sonnet-5-6` を含む他のモデルは400。`thinking.type: "enabled"`（`budget_tokens`）は 5.5 以降で400［A-2026-12-22-45、A-2026-12-22-49、A-2026-12-22-57］
+- `claude-opus-5-6` の `tool_choice` は `{type: "auto"}` と `{type: "none"}` だけ（`any`・`tool` は400。トークン数の数え上げも同じ）［A-2026-12-22-54］
+- 5.6 では `computer_20251124` が400（Bedrock の 5.5 は通る）。`computer_toolset_20260801` を宣言する［A-2026-12-22-56、A-2026-12-22-59］
+- 5.6 では、MCP サーバー名に `:` などを含む（例：`localhost:8080`）と400。ASCII の英数字・ハイフン・下線だけにする［A-2026-12-22-56、A-2026-12-22-59］
+- 5.6 では、Message Batches の `max_tokens` が上限（128000）を超えるとエラー。`output-300k-2026-03-24` ヘッダーは効かない［A-2026-12-22-54、A-2026-12-22-59］
+- 5.6 では、context editing（ベータ）が古いツール結果を消す前の警告が出ない。必要な結果は先に保存する。compaction（ベータ）の要約が切れないよう、`max_tokens` は16,000以上（`xhigh`・`max` では64,000以上）にする［A-2026-12-22-54］
+- Sonnet 5.6 の advisor に Sonnet 5.5 を指定すると400［A-2026-12-22-59］
 - 履歴は追記だけにする。assistant のターンは、APIが返したとおりに（`thinking` ブロックごと）足す［D-platform-prompting-best-practices］
 - `claude-fable-5-2` では、会話の途中で `system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。同じ本文の再送では直らない［D-platform-fable-5-2-migration］
+- `claude-opus-5-6`・`claude-sonnet-5-6` も、この確認に落ちると既定で「bound to a different conversation」の400になる（5.5 では通ることがある）。空の `thinking` ブロックを履歴から外すこと、MCP サーバーのツール一覧が変わることでも落ちる。直すときは、指示を足すなら `role: "system"` のメッセージで足し、新しい会話で適用する［A-2026-12-21-18、A-2026-12-21-21、A-2026-12-22-54、A-2026-12-22-57］
 - `claude-fable-5-1` でも、2026年8月31日以降の新規アカウントは、`system`・`tools`・過去のメッセージを変えてから `thinking` ブロックを送り返すと400になる。`claude-fable-5-2`・`claude-mythos-5-2` は、`prefix_mismatch_behavior` が未指定ならすべてのアカウントで400［A-2026-09-01-14、A-2026-11-09-13］
 - ベータヘッダー `thinking-binding-controls-2026-08-01` を付けると、`thinking.block_binding.prefix_mismatch_behavior` で、この確認に落ちたブロックを拒否する（`error`）か落とす（`drop_block`）かを指定できる。落とされたブロックは応答の `input_transformations` に出る［A-2026-09-01-14、D-platform-fable-5-2-migration］
 - 同じベータヘッダーで `input_transformations` に出る `thinking_mismatch_allowed` は、確認に落ちたが適用されずにそのままモデルへ届いたブロック。確認を適用する前に記録して、`system`・`tools`・過去のメッセージを書き換えている箇所を探す［A-2026-09-14-5］
@@ -473,17 +502,29 @@
 - スキーマは `output_config.format` に `{"type": "json_schema", "schema": {...}}` で渡す。応答は `text` ブロックにJSONで入る。すべての object に `additionalProperties: false` を付け、未対応の機能を外す（残すと400）［A-2026-12-20-5、A-2026-12-20-6］
 - JSONとして読むのは `stop_reason` が `end_turn` のときだけ。strict ツールの入力は `tool_use` のときだけ。`max_tokens`（思考のトークンを含む）や `refusal` で止まると、スキーマに合わないことがある。`refusal` は200で、生成したトークンは課金される［A-2026-12-20-8］
 - 思考や段階的な推論を求める項目をスキーマに入れると `reasoning_extraction` の拒否になりうる。短い説明を求める［A-2026-12-20-8］
-- 文字列の `enum`・`const` は大文字小文字が保証されない（スペースの後の語頭などで違う値が返りうる。エラーも特別な `stop_reason` もない）。大文字小文字を区別せず比べ、大小だけが違う値を enum に並べない。JSON出力と strict ツールの両方に当たる［A-2026-12-20-8］
+- 5.5以前のモデルでは、文字列の `enum`・`const` は大文字小文字が保証されない（スペースの後の語頭などで違う値が返りうる。エラーも特別な `stop_reason` もない）。大文字小文字を区別せず比べ、大小だけが違う値を enum に並べない。JSON出力と strict ツールの両方に当たる。5.5より後のモデルでは `enum`・`const` はスキーマと正確に一致する［A-2026-12-20-8、A-2026-12-22-29］
 - 未対応で400になるもの：再帰スキーマ、`oneOf`（代わりに `anyOf`）、`not`、`type`・`properties` と同じ階層の `anyOf`、競合する `allOf`、外部の `$ref`、`minimum`・`maximum`・`multipleOf`、`minLength`・`maxLength`、0か1以外の `minItems`、`false` 以外の `additionalProperties`［A-2026-12-20-6］
 - `pattern` は、後方参照・先読み後読み・`\b`・`\B`・範囲の大きい `{n,m}` に対応しない。複雑だと400になりうる［A-2026-12-20-6］
 - キーが分からない object は空の `{}` しか返らない。キーを列挙するか、`key` と `value` を持つ要素の配列にする［A-2026-12-20-6、A-2026-12-20-8］
-- 出力のプロパティの順は、必須が先、任意が後（スキーマ内の順は保たれる）。順が大事なら全部を必須にする［A-2026-12-20-6］
-- 複雑さの上限（`output_config.format` と `strict: true` のリクエスト全体の合計）：strict ツール20、任意パラメーター24、`anyOf`・型の配列を使うパラメーター16。超えると400 `Schema is too complex for compilation.`。コンパイルの時間切れは180秒［A-2026-12-20-6］
+- 5.5以前のモデルでは、出力のプロパティの順は、必須が先、任意が後（スキーマ内の順は保たれる）。順が大事なら全部を必須にする。5.5より後のモデルでは、JSON出力の必須プロパティは `properties` の順を保ち、任意のプロパティはどの位置にも出うる。strict ツールの入力は順不同なので、値は位置でなくキーで読む［A-2026-12-20-6、A-2026-12-22-29］
+- 複雑さの上限（`output_config.format` と `strict: true` のリクエスト全体の合計）：strict ツール20（5.5より後のモデルは256）、任意パラメーター24、`anyOf`・型の配列を使うパラメーター16。超えると400 `Schema is too complex for compilation.`。コンパイルの時間切れは180秒［A-2026-12-20-6、A-2026-12-22-29］
 - 複雑すぎるときの対処の順：重要なツールだけ strict にする、任意パラメーターを必須にする、入れ子を平らにする、リクエストを分ける［A-2026-12-20-8］
-- スキーマはコンパイルして24時間（最後の利用から）キャッシュされる。初回は遅い。スキーマの構造かツールの集合を変えるとキャッシュが無効になり、`name`・`description` だけの変更では無効にならない［A-2026-12-20-6］
+- スキーマはコンパイルして24時間（最後の利用から）キャッシュされる。初回は遅い。5.5以前のモデルでは、スキーマの構造かツールの集合を変えるとキャッシュが無効になり、`name`・`description` だけの変更では無効にならない。5.5より後のモデルでは `description` の変更でも再コンパイルされ、同じスキーマでも再び起こりうる［A-2026-12-20-6、A-2026-12-22-29］
 - `output_config.format` と strict ツール（`strict: true`）は同じリクエストで併用できる。Claude は先に `tool_use` を返すか、JSONの `text` を返すので、ブロックの `type` で分ける［A-2026-12-20-2］
 - 多くのSDKのヘルパーは、未対応の制約を外して説明文に足し、`additionalProperties: false` を足し、`format` を対応する一覧に絞り、元のスキーマで応答を検証する（検証するヘルパーのみ）。Java SDK は変換せず、未対応の制約をローカルで拒否する［A-2026-12-20-7］
 - 手書きのJSONスキーマは、Python は `transform_schema()`、TypeScript は `jsonSchemaOutputFormat()`（`{ transform: false }` で変換なし。応答は検証しない）、Rust は `anthropic::json_schema::transform()` で変換できる［A-2026-12-20-5］
+- 5.5より後のモデル（`claude-opus-5-6`・`claude-sonnet-5-6` など）は、モデルを `model` か `fallbacks` の項目に名指ししたリクエストだけで動く。別名や `fallbacks: "default"` では前のモデルから移らない［A-2026-12-22-29］
+- 5.5より後のモデルで出力がスキーマに合わないと、HTTP 200 と `stop_reason: "schema_enforcement_failed"`（`stop_details` は `null`）で止まる。`content` は空か途中で切れ、合わない strict ツールの呼び出しとその後の呼び出しは出ない。Bedrock は400かストリームのエラーになる。課金され、`usage` も付く［A-2026-12-21-17、A-2026-12-22-29、A-2026-12-22-30］
+- `schema_enforcement_failed` の扱い：応答を捨て、ツール呼び出しを動かさず、会話の履歴に入れない。サーバーツールは動いた後のことがあるので、自分のコードから同じリクエストを再送する（SDK は再試行しない）。再び失敗したら、プロンプトとスキーマの鍵・値が合っているかを確かめ、合っていれば記録するか人に回す。JSONは `end_turn` のときだけ、最後の `text` ブロックから読む［A-2026-12-22-30、A-2026-12-22-29］
+- 5.5より後のモデルでは、JSONスキーマ外のキーワード（`nullable`、`x-order` など）の大半が400。`nullable` の代わりに `"type": ["string", "null"]` を使う。`enum`・`const`・`allOf` があるときは `anyOf` の片方にして、もう片方を `{"type": "null"}` にする。入力に値がないかもしれない項目は必須のまま `null` を許す［A-2026-12-22-29］
+- 5.5より後のモデルでは、スキーマのコンパイルで429（エラーコード `schema_compilation_rate_limit_exceeded`）か529が返ることがある。待って再試行するか、違うスキーマを減らす。ストリームは `ping` が30秒空くことがあるので、待機の時間切れはそれより長くし、`message_delta` の `stop_reason` を確かめてから使う。`max_tokens` は期待する出力（思考を含む）の約2倍にする［A-2026-12-22-29］
+
+### 拒否時のフォールバック（API）
+
+- サーバー側フォールバック（ベータ）：ベータヘッダー `server-side-fallback-2026-07-01` を付け、`fallbacks` に `"default"`（拒否のカテゴリごとに Anthropic が薦めるモデル。ないカテゴリは拒否のまま）か、最大3つの `{"model": "..."}` を並べる。Claude API と Claude Models on Google Cloud（Anthropic managed）で使える［A-2026-12-22-23］
+- `claude-opus-5-6`・`claude-sonnet-5-6` では、`general_harms`・`reasoning_extraction` の拒否は、フォールバックを名指ししても再試行されない。`reasoning_extraction` はプロンプトを変える。`claude-opus-5-5` を並べると、5.6 の拒否を 5.5 で再試行できる［A-2026-12-22-23、A-2026-12-22-56］
+- 応答の `usage.iterations` に `fallback_message` があれば、フォールバック先が動いた印。`fallback` ブロックが引き継いだ位置を示す。会話を続けるときは、`fallback` ブロックを残して assistant のターンを送り返し、ベータと `fallbacks` を以後のリクエストにも付ける。バッチ処理・fallback credit・クライアント側のミドルウェアとは併用できない［A-2026-12-22-23］
+- クライアント側フォールバック（ベータ）：SDK のミドルウェアが、拒否されたリクエストを次のモデルで再試行する（SDK の `beta` の Messages メソッドが対象）。カテゴリを見ずに再試行するので `reasoning_extraction` も再試行する。`speed: "fast"` は再試行にも残るので、fast mode のないモデルで失敗しうる。`fallbacks` を付けたリクエストはエラーになる［A-2026-12-22-9］
 
 ### 非同期ツール（Messages API）
 
@@ -509,10 +550,10 @@
 - 使わない：`temperature`・`top_p`・`top_k`（代わりに指示文で調整する）。APIバージョン `2026-10-21` では、どのモデルでも400。それより前のAPIバージョンでも、4.7以降のモデルは既定以外の値で400［D-platform-api-versioning、D-platform-model-deprecations、D-platform-working-with-messages］
 - 使わない：assistant メッセージ末尾のプリフィル（代わりに構造化出力かシステムプロンプトの指示）。受け付けるかはAPIバージョンでなくモデルで決まる。4.5以前のモデルは、提供終了でない限り受け付け、それ以外のモデルは400。会話の途中に assistant メッセージを入れることは影響を受けない。非推奨の `claude-opus-4-5` と提供終了の `claude-sonnet-4-5` の推奨の置き換え先は、プリフィルを受け付けない［A-2026-11-25-9、A-2026-11-26-27、A-2026-11-30-5、D-platform-prompting-best-practices］
 - 使わない：`thinking` の `budget_tokens`（代わりに effort。上限は `max_tokens` で切る）。4.7以降のモデルで400、Opus 4.6 と Sonnet 4.6 では非推奨［D-platform-prompting-best-practices、D-platform-models-overview］
-- 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `thinking: {type: "disabled"}`（代わりに effort を下げる）。400［D-platform-fable-5-2-migration］
-- 使わない：`claude-fable-5-2`・`claude-mythos-5-2` での `tool_choice` の `{type: "any"}`・`{type: "tool", name: "..."}`（代わりに `{type: "auto"}`）。400［D-platform-fable-5-2-migration］
-- 使わない：`claude-sonnet-4-5-20250929`・日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-5`）。2026年11月30日に提供終了し、Claude API へのリクエストはエラーになる。他のプラットフォームに当たる日付は、非推奨のページの Overview で確かめる。提供終了後、Claude Code は `There's an issue with the selected model` で始まるエラーを出し、フォールバックのモデル列を設定していれば次のモデルへ切り替わる［A-2026-11-30-5、A-2026-12-01-11、A-2026-12-01-10、A-2026-11-19-16］
-- 使わない：`claude-opus-4-5-20251101`・日付なしの `claude-opus-4-5`（代わりに `claude-opus-5-5`）。2026年11月23日に非推奨となり、Claude API での提供終了は2027年1月22日。移行は Opus 5.5 の移行ガイドの「Migrating from Claude Opus 4.5 or earlier」を読む。Claude Code や他のプラットフォームに当たる日付は、非推奨の表の Overview で確かめる［A-2026-11-23-7、A-2026-11-24-46］
+- 使わない：`thinking: {type: "disabled"}`（代わりに effort を `low` にする）。`claude-fable-5-2`・`claude-mythos-5-2`・`claude-opus-5-5`・`claude-opus-5-6`・`claude-sonnet-5-5`・`claude-sonnet-5-6` で400。`claude-haiku-5-5` は `high` 以下の effort でだけ受け付ける［D-platform-fable-5-2-migration、A-2026-12-22-45、A-2026-12-22-49］
+- 使わない：`claude-fable-5-2`・`claude-mythos-5-2`・`claude-opus-5-6` での `tool_choice` の `{type: "any"}`・`{type: "tool", name: "..."}`（代わりに `{type: "auto"}`）。400［D-platform-fable-5-2-migration、A-2026-12-22-54］
+- 使わない：`claude-sonnet-4-5-20250929`・日付なしの `claude-sonnet-4-5`（代わりに `claude-sonnet-5-6`）。2026年11月30日に提供終了し、Claude API へのリクエストはエラーになる。他のプラットフォームに当たる日付は、非推奨のページの Overview で確かめる。提供終了後、Claude Code は `There's an issue with the selected model` で始まるエラーを出し、フォールバックのモデル列を設定していれば次のモデルへ切り替わる。移行は Claude Sonnet 5.6 の移行ガイドの「Migrating from Sonnet 4.5」を読む［A-2026-12-22-77、A-2026-11-30-5、A-2026-12-01-11、A-2026-12-01-10、A-2026-11-19-16］
+- 使わない：`claude-opus-4-5-20251101`・日付なしの `claude-opus-4-5`（代わりに `claude-opus-5-6`。その30日のデータ保持の要件を満たせない組織は `claude-opus-5-5`）。2026年11月23日に非推奨となり、Claude API での提供終了は2027年1月22日。移行は Opus 5.6 の移行ガイドの「Migrating from Claude Opus 4.5」を読む（変更の大半は Opus 5.5 にも当たる）。Claude Code や他のプラットフォームに当たる日付は、非推奨の表の Overview で確かめる［A-2026-12-22-77、A-2026-12-22-64、A-2026-11-23-7、A-2026-11-24-46］
 - 使わない：`claude-opus-4-8` への `speed: "fast"`（代わりに `speed` を外す。fast mode を続けるなら `claude-opus-5-5`）。エラーになる［A-2026-11-30-9］
 - 使わない：`claude-mythos-preview`（非推奨。提供終了日は未発表）［D-platform-model-deprecations］
 - 使わない：提供終了のモデル。`claude-opus-4-1-20250805`・`claude-opus-4-20250514`（代わりに `claude-opus-4-8`）、`claude-sonnet-4-20250514`・`claude-3-7-sonnet-20250219`（代わりに `claude-sonnet-5-5`）、`claude-3-5-haiku-20241022`・`claude-3-haiku-20240307`（代わりに `claude-haiku-4-5-20251001`）［D-platform-model-deprecations］
