@@ -24,7 +24,8 @@
 - 止めどころは `--max-turns <回数>` と `--max-budget-usd <金額>`（どちらも `-p` 専用）。金額は概算で、上限を超えることがある［D-claude-code-cli-reference、D-claude-code-best-practices］
 - `-p` でスキルやカスタムコマンドを実行するときは、指示文を `/スキル名` で始める。`/login` など端末専用の組み込みコマンドは使えない［A-2026-12-06-1、D-claude-code-headless］
 - 非対話実行のページに、MCPサーバーが出すスキルには対応しないとの記載がある［A-2026-11-25-1］
-- バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では連続10分の待機で残りを止める（`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` で変更）。主会話が起こしたバックグラウンドコマンドの実行中は、この10分の上限では打ち切らず、コマンドの終了か時間制限まで待つ［D-claude-code-headless］
+- バックグラウンド作業が残っていると、`-p` は終了せず待つ。既定では Claude の直近のターンから10分で、残りのバックグラウンド作業を止め、途中の結果を捨てる。上限は `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` にミリ秒で指定して変える（`0` で上限なし）。自分で間隔を決める `/loop` の起こし直しが待機中か、主会話が起こしたバックグラウンドコマンドが実行中の間は、この10分を過ぎても続く［A-2026-12-24-5］
+- 既定の `--input-format text` では、Claude が予約した `/loop` の起こし直しを、ループが終わるまで待つ（10分を過ぎても）。ほかのバックグラウンド作業にも上限を掛けるときは、`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` を明示する（例：`600000` で10分）［A-2026-12-24-5］
 - `claude -p` が終了コード0で終わったのに、背景のサブエージェントの作業が答えに入っていないときは、標準エラーに `Background tasks still running` で始まる行がないか見る。その行は、背景作業を待つ10分の上限に達して、行が挙げる作業を止めた印。長く待たせるには `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` を上げる（例：`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=1800000` で30分）［A-2026-12-21-9］
 - `--input-format stream-json` を使うプログラムが標準入力と標準出力の両方を閉じると、バックグラウンドのコマンドと Monitor の監視が `Nothing reads the output any more` を標準エラーに出して止まりうる。完了させるには、実行が終了するまで標準出力を読み続ける［A-2026-12-06-1］
 - `--max-budget-usd` の上限に達すると、残りのバックグラウンド作業は待たずに止められる［A-2026-12-06-1］
@@ -99,6 +100,7 @@
 - 保存したログインがない端末（CI ランナーなど）で `claude setup-token` のトークンを使うと、既定のモデルは Sonnet 5.5 になる。ほかのモデルを使うときは指定する［A-2026-12-17-71］
 - 必要バージョン：Opus 5.6・Sonnet 5.6 は v2.1.354 以降、Sonnet 5.5 は v2.1.284 以降、Opus 5.5 は v2.1.280 以降、Haiku 5.5 は v2.1.293 以降［A-2026-12-22-73、D-claude-code-model-config］
 - `--effort` は `low`・`medium`・`high`・`xhigh`・`max`・`ultracode`。使える段階はモデルによる。対応しない段階を指定すると、それ以下で対応する最高の段階になる［D-claude-code-cli-reference、D-claude-code-model-config］
+- 対話セッションのプロンプト入力で、`Shift+Up`・`Shift+Down`（または `Ctrl+X =`・`Ctrl+X -`）を押すと、effort を1段階上げ下げできる（そのセッションだけ）。Claude のサブスクリプション・APIキーでは v2.1.311 以降（`Ctrl+X` は v2.1.323 以降）で、機能フラグの取得が要る。クラウドプロバイダーでは v2.1.354 以降で、Fable 5.1 以降か 5.5 以降の Opus・Sonnet・Haiku が対象。Claude apps gateway では使えない。「Change effort level?」で確定すると、次の応答がプロンプトキャッシュの失効で遅く高くなりうる。止めるには `chat:increaseEffort`・`chat:decreaseEffort` のキー割り当てをすべて外す［A-2026-12-23-43］
 - `--effort ultracode` は `xhigh` に加えてワークフローの自動編成をオンにする〔v2.1.203以降〕［D-claude-code-model-config］
 - Claude Code での effort の既定は、Fable 5.2・Opus 5.5 以降・Sonnet 5.5 以降・Haiku 5.5 が `medium`（APIの既定とは別）［A-2026-12-22-73、A-2026-12-21-24］
 - effort の決まり方は、環境変数 `CLAUDE_CODE_EFFORT_LEVEL`、セッション中の指定（`/effort` など）、`--effort`、設定ファイル、モデルの既定の順［D-claude-code-model-config］
@@ -166,6 +168,8 @@
 - 最小限でなく作り込んだものがほしいときは、範囲（空の状態・エラー時・保存の流れなど）を具体的に書く［D-claude-code-best-practices］
 - 確認手段は、テスト・ビルドの終了コード・リンター・出力の差分比較など、Claude が結果を読めるものにする。「全部通った」だけでなく、実行したコマンドと出力を報告させる［D-claude-code-best-practices］
 - 構成やファイル配置の説明は書かない。リポジトリから読み取れる［D-claude-code-best-practices］
+- Opus 5.6 は既定で確認を多く走らせて作業が遅くなる。日常の作業では、CLAUDE.md に「テストは1回、最後に全体を1回」のように書いて抑える。危ない変更（移行など）の確認は残す。長い作業を短くするには時間の目安（例：「約60分で」）を書く（終わる前に止まることがあるので、自分でレビューする作業向け）。ページやグラフの見直しは回数の上限を書く［A-2026-12-21-28］
+- Opus 5.6 には、解くべき問題の全体と確かめる手段（点数・失敗するテスト・練習環境・超える数値）を渡し、やり方は任せる。図面やスクリーンショットは言葉にせず画像のまま渡す。変更では「印のない所は変えない」と書き、結果は新しいフォルダに出させて比べる。effort は既定の `medium` から始め、5.5 で調整した値は測り直す［A-2026-12-21-28］
 
 ## 指示ファイル・スキル
 
@@ -340,7 +344,9 @@
 - 重要なパスの削除の確認は、auto・`bypassPermissions` では端末で承認を求め、2分のカウントダウンが出ることがある。auto モードは、確認を出せない場所（端末の外、in-process のチームメイト、バックグラウンドで起こしたサブエージェント）では拒否する。`bypassPermissions` では、チームメイトとバックグラウンドのサブエージェントの確認にカウントダウンはない［A-2026-12-18-33］
 - シェルの解析が追えないコマンド（`cd` を2回以上するもの、サブシェルを使うものなど）は、作業フォルダ内のパスだけを指していても確認が出る。サンドボックスが実行を縛っているときは出ない［A-2026-12-18-33］
 - `X=1; ls` のように変数を設定する Bash コマンドが、セッションの序盤に確認を出す（`-p` では拒否される）不具合は v2.1.352 で直った（v2.1.333 から出ていた）。ホームフォルダが Git リポジトリのとき、その下で git コマンドが毎回確認を出す不具合（v2.1.349 から）も直った。確認には、そのリポジトリを信頼して質問を終えるコマンドが表示される［A-2026-12-17-75］
-- MCP ツールの1つの引数に対する deny・ask ルールを、設定ファイルに書ける〔v2.1.352以降〕［A-2026-12-17-75］
+- MCP ツールの1つの引数に対する deny・ask ルールを、設定ファイルに書ける〔v2.1.352以降〕。形は `mcp__<サーバー>__<ツール>(param:value)`［A-2026-12-17-75、A-2026-12-24-7］
+- auto モードでは、コネクタのツールを、承認を求める設定（Needs approval）にしていても、確認なしで使うことがある。自分が始めたクラウドセッションで先に確認させるには、コネクタの設定でそのツールを Always ask にする（選べる場合）［A-2026-12-23-40］
+- Windows の auto モードは、`cd out && rm -rf` のように対象が直接書かれていない Git Bash の `rm` を、確認を出したり拒否したりする代わりに検査する〔v2.1.358以降〕［A-2026-12-24-12］
 - MCP イベントの購読は、`dontAsk` では allow ルールや `PreToolUse` フックでも承認できない［A-2026-12-16-33］
 - Google Drive・Gmail・Microsoft 365 以外のコネクタへ、手元のPCからファイルを送る最初の1回は、`bypassPermissions` を含むどのモードでも自動承認されない。`dontAsk` では allow ルールや `PreToolUse` フックでも承認できず、auto モードでは分類器が許可しても、許可ルールが当たっていても、確認が出る［A-2026-12-07-1］
 - 権限ルールは Claude Code が強制する。指示文や CLAUDE.md に書いても、許可・禁止は変わらない［D-claude-code-permissions］
@@ -389,13 +395,14 @@
 - 起動時の警告が `Read(*)` のルールは `adds nothing to Read's default` と言うときは、そのルールを設定ファイルから消してよい［A-2026-11-26-17］
 - `src/**` のように `/**` の前がフォルダ1つの相対パターンは、allow ルールより deny・ask ルールのほうが深い階層まで当たる［A-2026-12-04-9］
 - ルールには正式なツール名を使う。画面上の表示名（例：`Stop Task`）では当たらない［D-claude-code-permissions］
+- 組み込みツールの入力パラメーターで止める・確認を出すには、deny か ask のルールを `Tool(param:value)` で書く（例：`Agent(isolation:*)`）。対象は値が文字列・数値・真偽値のトップレベルのパラメーターで、入れ子の項目は指定できない。allow ルールにはこの形を使わず、ツールごとの指定を使う。ほとんどのツールで値に `*` が使え、`*` がなければ値の全体が一致する必要がある［A-2026-12-24-7］
 
 ### ツールの制限
 
 - `--allowedTools`：承認なしで動かすツール（権限ルールの書き方で書く）［D-claude-code-cli-reference］
 - `--tools`：使える組み込みツールそのものを絞る（`""` で全部オフ、`"Bash,Edit,Read"` のように列挙）。MCPツールには効かない［D-claude-code-cli-reference］
 - `--disallowedTools`：deny ルール。`"mcp__*"` で全MCPツールを外す［D-claude-code-cli-reference］
-- MCPサーバーを渡したものだけにするときは `--strict-mcp-config --mcp-config <ファイル>`［D-claude-code-cli-reference］
+- MCPサーバーを渡したものだけにするときは `--strict-mcp-config --mcp-config <ファイル>`。成果物（artifacts）の公開に使う組み込みの `claude-artifacts` サーバーは、成果物をオフにしない限り、このフラグでも読み込まれうる［A-2026-12-24-6］
 - `--restricted` は評価ハーネス向けで、WebFetch と、コマンドやコードを実行する組み込みツールを外す（残すツールは `--tools` に個別に書く）。フラグで渡したフック・プラグイン・MCPサーバーは、なおコマンドを実行できる〔v2.1.248以降〕［A-2026-11-29-2］
 - `--restricted` では、組み込みのファイルツールは作業フォルダと Claude Code 自身の一部のファイルに限られる。読む設定は管理設定と `--settings` だけで、`bypassPermissions` と新しいクラウドセッションは拒否される［A-2026-11-29-2］
 - `-p` に `--mcp-config` を付けると、最初のターンの前にサーバーの接続を待つ（既定で最大30秒）。ツール一覧がキャッシュ済みのリモートサーバーは待たず、`system/init` で `pending` と出る。検証に落ちた項目は飛ばされ、実行は続く。`stream-json` の `system/init` の `mcp_servers` と `mcp_server_errors` で確かめる［A-2026-12-17-63、A-2026-12-17-64］
@@ -496,6 +503,11 @@
 - `claude-fable-5-2` と `claude-mythos-5-2` の `tool_choice` は `{type: "auto"}`（既定）と `{type: "none"}` だけが使える［D-platform-fable-5-2-migration］
 - `claude-fable-5-2`・`claude-mythos-5-2` では、コンピューター操作のツール `computer_20251124` は400になる（Amazon Bedrock を除く）。`computer_toolset_20260801` を宣言する［A-2026-11-09-13、D-platform-fable-5-2-migration］
 - 出力の形を固定したいときは、構造化出力を使うか、形を指示して従わせる。分類は、ラベルを enum にしたツールか構造化出力を使う［D-platform-prompting-best-practices］
+- adaptive thinking（`thinking: {"type": "adaptive"}`）は、思考するかどうかと量をリクエストごとに決める。`thinking` ブロックのない応答も扱う。思考の量は `usage.output_tokens_details.thinking_tokens` で見る。effort が `high` 以上だと `max_tokens` を使い切りやすい。長い会話では思考が減りやすい。`tool_choice` で呼び出しを強制すると、応答は思考なしで呼び出しから始まる［A-2026-12-22-31］
+- 思考を減らす指示は、Fable 5.2・Sonnet 5.5・Haiku 5.5 では確実に効かない。effort を下げる。Opus 5.6 は、`low`・`medium` で数値だけを求めると計算を飛ばして間違えることがあるので、計算の過程を書かせる。Sonnet 5.6 は、直接答えさせると複数段階の計算を間違えることがある［A-2026-12-22-31］
+- `budget_tokens`（`thinking.type: "enabled"`）のコードを移すには、`budget_tokens` を外し、`thinking.type` を `"adaptive"` にして、深さを `output_config.effort` で指定する。effort は予算から換算せず、自分の評価で選ぶ。ベータ `interleaved-thinking-2025-05-14` は外す（adaptive は思考をツール呼び出しの間にも置ける）。移した最初のリクエストはプロンプトキャッシュに当たらない。Opus 4.6・Sonnet 4.6 では `enabled` は動くが非推奨、4.7以降のモデルは400。Opus 4.5・Haiku 4.5 は adaptive がないので `budget_tokens` を残す［A-2026-12-22-1］
+- ツールの結果を返すときは、assistant メッセージを `thinking`・`redacted_thinking` ブロックごと元の順序で送る。編集・並べ替え・一部を落とすと400。`thinking` だけ残して `redacted_thinking` を落とすと、ターンが不完全になり400になりうる。ターンの途中で `thinking` の設定を変えるとエラーにならず、その要求は思考オフで処理され、キャッシュも外れる。設定はターンが終わってから変える［A-2026-12-22-47］
+- 進捗の知らせ（`thinking.display: "updates"`、ベータ `thinking-display-updates-2026-08-18`）は、ツール呼び出しの直前に別の `thinking` ブロックで返る。付けないとそのブロックは空。出力トークンとして全長で課金される。送り返すときは応答全体を足す。Managed Agents では使えない。対応は Fable 5.2・Mythos 5.2・Fable 5.1・Mythos 5.1・Fable 5・Opus 5.6・Opus 5.5・Sonnet 5.6・Sonnet 5.5。知らせが出ないことも、text ブロックの短い言葉になることもある［A-2026-12-22-41］
 
 ### 構造化出力（API）
 
@@ -507,6 +519,7 @@
 - `pattern` は、後方参照・先読み後読み・`\b`・`\B`・範囲の大きい `{n,m}` に対応しない。複雑だと400になりうる［A-2026-12-20-6］
 - キーが分からない object は空の `{}` しか返らない。キーを列挙するか、`key` と `value` を持つ要素の配列にする［A-2026-12-20-6、A-2026-12-20-8］
 - 5.5以前のモデルでは、出力のプロパティの順は、必須が先、任意が後（スキーマ内の順は保たれる）。順が大事なら全部を必須にする。5.5より後のモデルでは、JSON出力の必須プロパティは `properties` の順を保ち、任意のプロパティはどの位置にも出うる。strict ツールの入力は順不同なので、値は位置でなくキーで読む［A-2026-12-20-6、A-2026-12-22-29］
+- 5.5以前のモデルでは、必須より前に書いた任意プロパティは、入力に値があっても出力から落ちることがある（リクエストは成功する）。すべて必須にして `null` を許すか、任意のものを必須の後ろに並べる。ルートを指す `"$ref": "#"` はAPIが受け付けるが、出力は空か不正な値になる（エラーなし）。ストリームでは後のモデルより細かい単位で届く［A-2026-12-24-1］
 - 複雑さの上限（`output_config.format` と `strict: true` のリクエスト全体の合計）：strict ツール20（5.5より後のモデルは256）、任意パラメーター24、`anyOf`・型の配列を使うパラメーター16。超えると400 `Schema is too complex for compilation.`。コンパイルの時間切れは180秒［A-2026-12-20-6、A-2026-12-22-29］
 - 複雑すぎるときの対処の順：重要なツールだけ strict にする、任意パラメーターを必須にする、入れ子を平らにする、リクエストを分ける［A-2026-12-20-8］
 - スキーマはコンパイルして24時間（最後の利用から）キャッシュされる。初回は遅い。5.5以前のモデルでは、スキーマの構造かツールの集合を変えるとキャッシュが無効になり、`name`・`description` だけの変更では無効にならない。5.5より後のモデルでは `description` の変更でも再コンパイルされ、同じスキーマでも再び起こりうる［A-2026-12-20-6、A-2026-12-22-29］
@@ -515,6 +528,7 @@
 - 手書きのJSONスキーマは、Python は `transform_schema()`、TypeScript は `jsonSchemaOutputFormat()`（`{ transform: false }` で変換なし。応答は検証しない）、Rust は `anthropic::json_schema::transform()` で変換できる［A-2026-12-20-5］
 - 5.5より後のモデル（`claude-opus-5-6`・`claude-sonnet-5-6` など）は、モデルを `model` か `fallbacks` の項目に名指ししたリクエストだけで動く。別名や `fallbacks: "default"` では前のモデルから移らない［A-2026-12-22-29］
 - 5.5より後のモデルで出力がスキーマに合わないと、HTTP 200 と `stop_reason: "schema_enforcement_failed"`（`stop_details` は `null`）で止まる。`content` は空か途中で切れ、合わない strict ツールの呼び出しとその後の呼び出しは出ない。Bedrock は400かストリームのエラーになる。課金され、`usage` も付く［A-2026-12-21-17、A-2026-12-22-29、A-2026-12-22-30］
+- 5.5より後のモデルへ替える前に、コードで `schema_enforcement_failed` を扱い、SDK を更新する（まれに、構造化出力や strict ツールの応答がこの停止理由で終わる）［A-2026-12-21-30］
 - `schema_enforcement_failed` の扱い：応答を捨て、ツール呼び出しを動かさず、会話の履歴に入れない。サーバーツールは動いた後のことがあるので、自分のコードから同じリクエストを再送する（SDK は再試行しない）。再び失敗したら、プロンプトとスキーマの鍵・値が合っているかを確かめ、合っていれば記録するか人に回す。JSONは `end_turn` のときだけ、最後の `text` ブロックから読む［A-2026-12-22-30、A-2026-12-22-29］
 - 5.5より後のモデルでは、JSONスキーマ外のキーワード（`nullable`、`x-order` など）の大半が400。`nullable` の代わりに `"type": ["string", "null"]` を使う。`enum`・`const`・`allOf` があるときは `anyOf` の片方にして、もう片方を `{"type": "null"}` にする。入力に値がないかもしれない項目は必須のまま `null` を許す［A-2026-12-22-29］
 - 5.5より後のモデルでは、スキーマのコンパイルで429（エラーコード `schema_compilation_rate_limit_exceeded`）か529が返ることがある。待って再試行するか、違うスキーマを減らす。ストリームは `ping` が30秒空くことがあるので、待機の時間切れはそれより長くし、`message_delta` の `stop_reason` を確かめてから使う。`max_tokens` は期待する出力（思考を含む）の約2倍にする［A-2026-12-22-29］
@@ -524,7 +538,21 @@
 - サーバー側フォールバック（ベータ）：ベータヘッダー `server-side-fallback-2026-07-01` を付け、`fallbacks` に `"default"`（拒否のカテゴリごとに Anthropic が薦めるモデル。ないカテゴリは拒否のまま）か、最大3つの `{"model": "..."}` を並べる。Claude API と Claude Models on Google Cloud（Anthropic managed）で使える［A-2026-12-22-23］
 - `claude-opus-5-6`・`claude-sonnet-5-6` では、`general_harms`・`reasoning_extraction` の拒否は、フォールバックを名指ししても再試行されない。`reasoning_extraction` はプロンプトを変える。`claude-opus-5-5` を並べると、5.6 の拒否を 5.5 で再試行できる［A-2026-12-22-23、A-2026-12-22-56］
 - 応答の `usage.iterations` に `fallback_message` があれば、フォールバック先が動いた印。`fallback` ブロックが引き継いだ位置を示す。会話を続けるときは、`fallback` ブロックを残して assistant のターンを送り返し、ベータと `fallbacks` を以後のリクエストにも付ける。バッチ処理・fallback credit・クライアント側のミドルウェアとは併用できない［A-2026-12-22-23］
+- フォールバックに使えるモデルは、要求したモデルごとに決まる（`fallbacks` の各項目をその行で確かめる）：Fable 5.2 は `claude-fable-5-1`・`claude-opus-5`・`claude-opus-4-8`、Opus 5.6 は `claude-opus-5-5`・`claude-opus-5`・`claude-opus-4-8`、Opus 5.5 は `claude-opus-5`・`claude-opus-4-8`、Sonnet 5.6 は `claude-sonnet-5-5`・`claude-sonnet-5`、Sonnet 5.5 は `claude-sonnet-5`。Haiku 5.5 にはなく、`fallbacks` に一覧を付けると400、`"default"` では拒否のまま［A-2026-12-22-20］
+- 自分で別のモデルへ再試行するときは、`model` を移行先のID、`speed: "fast"` は（移行先に fast mode がなければ）削除、`output_config.effort` は移行先の段階にする。`thinking: {"type": "between_tools"}` を受け付けるのは Sonnet 5.5 だけ。フォールバック先は元のモデルの `thinking` ブロックを読めず、APIが落とす（エラーも課金もない）［A-2026-12-22-20］
 - クライアント側フォールバック（ベータ）：SDK のミドルウェアが、拒否されたリクエストを次のモデルで再試行する（SDK の `beta` の Messages メソッドが対象）。カテゴリを見ずに再試行するので `reasoning_extraction` も再試行する。`speed: "fast"` は再試行にも残るので、fast mode のないモデルで失敗しうる。`fallbacks` を付けたリクエストはエラーになる［A-2026-12-22-9］
+
+### Resumable Messages（API）
+
+- ベータ。長い応答が `max_tokens`・サーバーの時間切れ（`stop_reason: "server_timeout"`）・`pause_turn` で止まったとき、再開トークンを受け取り、続きを別のリクエストで書かせる。1つの assistant のターンを複数のリクエストにまたげる［A-2026-12-22-81、A-2026-12-23-20］
+- 使うには、ベータヘッダー `resumption-2026-10-08` と本文の `"resumption": {"type": "enabled"}` を付け、各リクエストをストリームで送る。Claude API では Claude 5 以降と Opus 4.8 が対応する（前のモデルは、サーバーツールの呼び出し・結果の直後でしか止まれない）。クラウドでは対応モデルが少ない［A-2026-12-23-20］
+- 止まった応答では、`stop_details.resumption` の `type` が `available` なら `token` を持つ。`content` の完全なブロックを、同じ1つの assistant メッセージ（`messages` の末尾）に足し、`resumption.token` にそのトークンを入れて、同じリクエストを送り直す。`incomplete_content` は表示用で、送り返さない。`available` でなくなるまで繰り返す。各リクエストは別々に課金される［A-2026-12-23-20］
+- SDK は `client.beta.messages` に自動で再開するミドルウェア（Python は `Anthropic(middleware=[BetaAutoResumeMiddleware(max_resumes=3)])`）を渡して、再開を任せられる。1回のターンの再開回数の上限を付ける［A-2026-12-23-20］
+- 再開のリクエストで変えてよいのは、`max_tokens`・`stream`・`server_timeout_minutes`・`service_tier`・`thread`・`cache_control`・`thinking.block_binding`・`mcp_servers` の認証トークンだけ。ほかのフィールド、ベータヘッダー、完全なブロック、`tools` と `output_config` のJSONキーの順も同じにする。違うと `resumption_request_changed` を返すことがある［A-2026-12-23-16］
+- トークンは応答から24時間で失効し、受け取った組織・ワークスペースだけで使える。サイズは増え、リクエストの大きさの上限に数える。サーバーの時間切れは既定60分で、`server_timeout_minutes` に15〜60を入れて短くできる［A-2026-12-23-16］
+- strict ツール・出力形式（構造化出力）・一部の `stop_sequences` のリクエストと、圧縮のリクエストは、再開トークンが付かない（`unavailable`）。短い応答にも付かないことがある［A-2026-12-23-16］
+- Claude Models on Google Cloud（Anthropic managed）は30分でリクエストが終わりうるので、`server_timeout_minutes` を15〜29にする。Google managed は、すべてのリクエストをストリームで送り、`resumption` を `messages` の後ろに置く。`bedrock-runtime` は InvokeModel だけ（Converse は不可）［A-2026-12-23-16］
+- 最後の応答（`available` のトークンがない）では、`stop_reason` を確かめる。`refusal` の応答のツール呼び出しは動かさない。`schema_enforcement_failed` の応答は捨てる［A-2026-12-23-20］
 
 ### 非同期ツール（Messages API）
 

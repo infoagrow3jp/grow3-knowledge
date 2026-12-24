@@ -42,7 +42,7 @@ description: >-
 - スキーマどおりのJSONは `--output-format json --json-schema '<スキーマ>'`。`structured_output` の有無を確かめてから使う［D-claude-code-headless］
 - 自分で書いていないリポジトリで `-p` を使うときは `--setting-sources user` か `--bare` を付け、そのフック・MCPを読ませない［D-claude-code-permissions］
 - システムプロンプトは `--append-system-prompt` で足す。`--system-prompt` は既定の指示をすべて消す［D-claude-code-cli-reference］
-- API：応答は `content[0].text` と決め打ちせず、ブロックの `type` で選ぶ。`thinking` ブロックは変えずに送り返す。構造化出力・strict ツールは `stop_reason` が `schema_enforcement_failed` で止まりうる（5.5より後のモデル。JSONは `end_turn` のときだけ読む）［D-platform-fable-5-2-migration、A-2026-12-21-17、A-2026-12-22-29］
+- API：応答は `content[0].text` と決め打ちせず、ブロックの `type` で選ぶ。`thinking` ブロックは変えずに送り返す。構造化出力・strict ツールは `stop_reason` が `schema_enforcement_failed` で止まりうる（5.5より後のモデル。JSONは `end_turn` のときだけ読む）［D-platform-fable-5-2-migration、A-2026-12-21-17、A-2026-12-21-30、A-2026-12-22-29］
 - API：思考のトークンも `max_tokens` に含まれる。小さいと本文の前に `stop_reason: "max_tokens"` で止まる［D-platform-fable-5-2-migration］
 - API：履歴は毎回すべて送り、途中で `system`・`tools`・過去のメッセージを書き換えない（`claude-fable-5-2`・`claude-opus-5-6`・`claude-sonnet-5-6` では既定で400）［D-platform-working-with-messages、D-platform-fable-5-2-migration、A-2026-12-21-18、A-2026-12-21-21］
 
