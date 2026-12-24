@@ -23,6 +23,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -410,7 +411,12 @@ class Run:
         for d in decisions if isinstance(decisions, list) else []:
             if isinstance(d, dict):
                 added += [json.dumps(d, ensure_ascii=False)]
-        return leak_scan("\n".join(added))
+        text = "\n".join(added)
+        try:
+            leak_record(skill, text)             # どの語で止めたかは、このPCだけの記録に残す
+        except Exception as e:                   # 記録に失敗しても、照合はそのまま行う
+            self.notes.append(f"止めた語の記録を書けなかった: {type(e).__name__}")
+        return leak_scan(text)
 
     def changed_paths(self) -> list[str]:
         out = self.git("-c", "core.quotepath=false", "status", "--porcelain", "-uall")[1]
@@ -558,6 +564,10 @@ class Run:
         lock.write_text(str(os.getpid()), encoding="utf-8")
         try:
             self.reconcile()
+            try:
+                leak_review()
+            except Exception as e:             # 一覧が書けなくても、収集・更新は止めない
+                self.notes.append(f"札の付いていない語の一覧を書けなかった: {type(e).__name__}")
             if not self.args.no_mf:
                 self.failures += mf_review(self.today)
             self.collect()
@@ -665,9 +675,52 @@ LEAK_RES = {
 NAME_PREFIX_RE = re.compile(r"^(株式会社|有限会社|合同会社|医療法人|社会福祉法人|一般社団法人|社会保険労務士法人)|(株式会社|有限会社)$")
 
 
-def leak_words() -> list[str]:
-    """顧客名など、公開してはいけない語。このPCだけの config.json の leak_check から作る（公開しない）。
-    name_dirs に書いたフォルダの直下のフォルダ名を顧客名として使う。words は足す語、ignore は外す語。"""
+LEGAL = (r"(?:(?:株式|有限|合同|合資|合名)会社|\((?:株|有|同|資|名|医|社|財|福)\)"
+         r"|(?:医療|社会福祉|一般社団|一般財団|公益社団|公益財団|学校|宗教|社会保険労務士|税理士|npo|特定非営利活動)法人)")
+HONOR = r"(?:様(?![々式子態相])|御中|殿(?!堂)|さん|さま)"        # 「様々」「様式」などは敬称ではない
+TAG_NAME, TAG_PLAIN, TAG_UNSURE, TAG_NEW = "会社の名前", "ふつうの言葉", "分からない", "まだ見ていない"
+
+
+def leak_norm(s: str) -> str:
+    """全角・半角と大文字・小文字をそろえる（㈱ は (株) になる）。"""
+    return unicodedata.normalize("NFKC", str(s)).casefold()
+
+
+def leak_core(word: str) -> str:
+    """法人格の語を外した、照らすための形。外すと短すぎるときは外さない。"""
+    w = leak_norm(word).strip()
+    core = re.sub(LEGAL, "", w).strip()
+    return core if len(core) >= 3 else w
+
+
+def leak_tags() -> dict[str, str]:
+    """このPCだけの札の表（config.json の leak_check.tags_file、Excel）。小林さんの札があればそれ、無ければ見立てを使う。
+    読めないときは空を返す（空＝どの語も「まだ見ていない」＝止める側）。"""
+    name = (load_local().get("leak_check") or {}).get("tags_file")
+    if not name:
+        return {}
+    try:
+        import openpyxl
+        wb = openpyxl.load_workbook(HOME / name, read_only=True, data_only=True)
+        try:
+            rows = [list(r) for r in wb.worksheets[0].iter_rows(values_only=True)]
+        finally:
+            wb.close()
+        head = next(i for i, r in enumerate(rows) if "語" in r and "MFの見立て" in r)
+        iw, im, io = (rows[head].index(k) for k in ("語", "MFの見立て", "小林さんの札"))
+        out = {}
+        for r in rows[head + 1:]:
+            if r[iw]:
+                tag = str(r[io] or r[im] or "").strip()
+                out[leak_core(r[iw])] = tag if tag in (TAG_NAME, TAG_PLAIN) else TAG_UNSURE
+        return out
+    except Exception:
+        return {}
+
+
+def leak_words() -> dict[str, str]:
+    """顧客名など、公開してはいけない語と、その札。このPCだけの config.json の leak_check から作る（公開しない）。
+    name_dirs に書いたフォルダの直下のフォルダ名を語にする。words は足す語、ignore は外す語。札の無い語は「まだ見ていない」。"""
     spec = load_local().get("leak_check") or {}
     words = set(spec.get("words") or [])
     for d in spec.get("name_dirs") or []:
@@ -683,16 +736,53 @@ def leak_words() -> list[str]:
     user = os.environ.get("USERNAME") or os.environ.get("USER")
     if user and len(user) >= 4:
         words.add(user)
-    return sorted(words - set(spec.get("ignore") or []))
+    skip = {leak_core(w) for w in spec.get("ignore") or []}
+    tags = leak_tags()
+    return {k: tags.get(k, TAG_NEW) for k in sorted({leak_core(w) for w in words} - skip)}
+
+
+def leak_find(text: str) -> list[tuple[str, str]]:
+    """止める語と札。「ふつうの言葉」は、法人格の語や「様」などが前後に付いたときだけ止める。ほかの札は、語があれば止める。"""
+    t, out = leak_norm(text), []
+    for w, tag in leak_words().items():
+        if w not in t:
+            continue
+        q = re.escape(w)
+        if tag == TAG_PLAIN and not re.search(rf"{LEGAL}\s*{q}|{q}\s*(?:{LEGAL}|{HONOR})", t):
+            continue
+        out.append((w, tag))
+    return out
 
 
 def leak_scan(text: str) -> list[str]:
     """見つかった疑いの種類を返す。顧客名は語そのものを返さず「顧客名など（n語）」とする。"""
     hits = [name for name, rx in LEAK_RES.items() if rx.search(text)]
-    n = sum(1 for w in leak_words() if w in text)
+    n = len(leak_find(text))
     if n:
         hits.append(f"顧客名など（{n}語）")
     return hits
+
+
+def leak_record(where: str, text: str) -> None:
+    """止めた語を、このPCだけの記録（HOME の leak_hits.jsonl）に残す。公開しない。知らせにも載せない。"""
+    found = leak_find(text)
+    if not found:
+        return
+    t = leak_norm(text)
+    rec = {"at": dt.datetime.now().isoformat(timespec="seconds"), "where": where,
+           "words": [{"word": w, "tag": g, "near": t[max(0, t.find(w) - 30):t.find(w) + len(w) + 30]} for w, g in found]}
+    with (HOME / "leak_hits.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def leak_review() -> None:
+    """「まだ見ていない」「分からない」語があれば、週に1回、このPCだけの一覧（HOME の leak_review.txt）を書き直す。知らせは出さない。"""
+    path = HOME / "leak_review.txt"
+    if path.exists() and dt.datetime.now().timestamp() - path.stat().st_mtime < 6.5 * 86400:
+        return
+    rows = [f"{tag}\t{w}" for w, tag in leak_words().items() if tag in (TAG_NEW, TAG_UNSURE)]
+    if rows:
+        path.write_text("札の付いていない語（どれも止める側にある。札の表に行を足すと変わる）\n" + "\n".join(sorted(rows)) + "\n", encoding="utf-8")
 
 
 VALUE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")   # モデル名・オプション値として許す字だけ
