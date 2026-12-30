@@ -136,11 +136,12 @@
       }
     },
     "grow3-marketing-os.md": {
-      "metadata_source_hash": "sha256:983f4eaff9c5d3706010026c6037f767101f26ed967b5753808b5994492e0151",
+      "metadata_source_hash": "sha256:98f1195b02c27d84531e3ee9efc5b30d9eeb453f51d05b70ba9e805bfcba7e72",
       "regenerations": [
         "2026-12-06",
         "2026-12-06",
-        "2026-12-06"
+        "2026-12-06",
+        "2026-12-30"
       ],
       "structure": {
         "domain": [
@@ -209,11 +210,6 @@
     "grow3-training-design-os.md": {
       "metadata_source_hash": "sha256:9001a130d19ffcd79627a4593a1f54c3d9b805078d85def848e299376702d939",
       "regenerations": [
-        "2026-11-15",
-        "2026-11-22",
-        "2026-11-26",
-        "2026-11-26",
-        "2026-11-29",
         "2026-12-06",
         "2026-12-06",
         "2026-12-06",
