@@ -209,7 +209,7 @@
       }
     },
     "grow3-training-design-os.md": {
-      "metadata_source_hash": "sha256:9001a130d19ffcd79627a4593a1f54c3d9b805078d85def848e299376702d939",
+      "metadata_source_hash": "sha256:e3ab570885d7cdce85291d188f6af2bdd14a89b4d955160d2d79cea526ea5d4a",
       "regenerations": [
         "2026-12-06",
         "2026-12-06",
@@ -221,7 +221,8 @@
         "2026-12-13",
         "2026-12-14",
         "2026-12-14",
-        "2026-12-15"
+        "2026-12-15",
+        "2026-12-31"
       ],
       "structure": {
         "domain": [

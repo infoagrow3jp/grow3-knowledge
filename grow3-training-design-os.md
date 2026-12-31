@@ -3,7 +3,7 @@ id: grow3-training-design-os
 type: os
 status: canonical
 domain: [training]
-metadata_source_hash: sha256:9001a130d19ffcd79627a4593a1f54c3d9b805078d85def848e299376702d939
+metadata_source_hash: sha256:e3ab570885d7cdce85291d188f6af2bdd14a89b4d955160d2d79cea526ea5d4a
 related: [grow3-frameworks]
 ---
 # Grow3 研修設計OS
@@ -185,7 +185,7 @@ SSRは、ゲームが製造した生の経験を、自社へ持ち帰れる判�
 
 **任せると責任（管理職）**
 - フレーム：[→F:GROWモデルと「任せる設計」][→F:リーダーシップ（SL理論）][→F:選択理論心理学]
-- ワーク：任せ方ケース（習熟度別）、7択行動宣言
+- ワーク：任せ方ケース（習熟度別、または同じ部下・同じ仕事で返事の期限が明日なら？ あと5分なら？）、7択行動宣言
 
 **チームビルディング**
 - フレーム：[→F:SSR理論][→F:タックマン][→F:心理的安全性][→F:思考特性4象限][→F:行動スタイル3軸][→F:欲求プロフィール]
